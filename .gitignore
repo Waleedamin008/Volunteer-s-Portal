@@ -24,5 +24,3 @@ dist-ssr
 
 # Environment files
 !.env.example
-
-config.bat
