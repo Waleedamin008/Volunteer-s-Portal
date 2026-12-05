@@ -5,8 +5,8 @@ import { Logo } from '../brand/Logo';
 import { useConfirm } from '../../context/ConfirmationContext';
 
 interface DynamicFormRendererProps {
-  formConfig: FormConfig;
-  teamName?: string;
+  formConfig: Pick<FormConfig, 'title' | 'description' | 'welcome_message' | 'submit_button_text' | 'fields'>;
+  teamName?: string | null;
   isPreview?: boolean;
   onSubmit?: (values: Record<string, any>) => void;
   isSubmitting?: boolean;
@@ -111,9 +111,11 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
         <h2 className="text-xl sm:text-2xl font-bold text-brand-navy tracking-tight">
           {formConfig.title}
         </h2>
-        <span className="inline-block mt-2 px-3 py-1 rounded-full bg-brand-warmIvory/60 border border-brand-gold/30 text-xs font-semibold text-brand-navy">
-          {teamName}
-        </span>
+        {teamName && (
+          <span className="inline-block mt-2 px-3 py-1 rounded-full bg-brand-warmIvory/60 border border-brand-gold/30 text-xs font-semibold text-brand-navy">
+            {teamName}
+          </span>
+        )}
         {formConfig.description && (
           <p className="mt-3 text-xs sm:text-sm text-brand-mutedGray max-w-xl mx-auto leading-relaxed">
             {formConfig.description}

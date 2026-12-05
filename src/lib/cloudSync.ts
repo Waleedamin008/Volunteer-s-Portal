@@ -1,5 +1,6 @@
 import { getSupabaseClient, isSupabaseActive } from './supabase';
 import { generateUUID, isValidUUID } from './uuid';
+import { UNASSIGNED_TEAM_LABEL } from './constants';
 import {
   Team,
   TeamMembership,
@@ -26,7 +27,7 @@ const STORAGE_KEYS = {
 };
 
 let realtimeSubscription: any = null;
-let isSyncing = false;
+let activePull: Promise<boolean> | null = null;
 
 export const CloudSyncService = {
   // Test connection to Supabase
@@ -51,11 +52,19 @@ export const CloudSyncService = {
   },
 
   // Pull all cloud records and update local storage cache
-  async pullAllFromCloud(): Promise<boolean> {
-    const client = getSupabaseClient();
-    if (!client || isSyncing) return false;
+  pullAllFromCloud(): Promise<boolean> {
+    if (!activePull) {
+      activePull = this.pullCloudRecords().finally(() => {
+        activePull = null;
+      });
+    }
+    return activePull;
+  },
 
-    isSyncing = true;
+  async pullCloudRecords(): Promise<boolean> {
+    const client = getSupabaseClient();
+    if (!client) return false;
+
     try {
       const [teamsRes, configsRes, appsRes, answersRes, usersRes, logsRes] = await Promise.allSettled([
         client.from('teams').select('*'),
@@ -188,8 +197,10 @@ export const CloudSyncService = {
           const appNotesCount = cloudNotes.filter((n) => n.application_id === a.id).length;
           return {
             ...a,
-            team_name: teamNameMap.get(a.team_id) || local?.team_name || 'Recruitment Team',
-            answers: cloudAnswers && Object.keys(cloudAnswers).length > 0 ? cloudAnswers : (local?.answers || {}),
+            team_name: a.team_id === null
+              ? UNASSIGNED_TEAM_LABEL
+              : teamNameMap.get(a.team_id) || local?.team_name || 'Recruitment Team',
+            answers: { ...local?.answers, ...a.answers, ...cloudAnswers },
             notes_count: appNotesCount > 0 ? appNotesCount : (local?.notes_count || 0),
           };
         });
@@ -216,8 +227,6 @@ export const CloudSyncService = {
     } catch (err) {
       console.error('Cloud pull failed:', err);
       return false;
-    } finally {
-      isSyncing = false;
     }
   },
 
@@ -450,7 +459,8 @@ export const CloudSyncService = {
 
   async pushApplication(app: Application): Promise<{ success: boolean; error?: any }> {
     const client = getSupabaseClient();
-    if (!client) return { success: true };
+    const isGeneralApplication = app.team_id === null;
+    if (!client) return { success: !isGeneralApplication };
 
     try {
       const cleanApp = {
@@ -464,6 +474,8 @@ export const CloudSyncService = {
         status: app.status || 'new',
         submitted_at: app.submitted_at || new Date().toISOString(),
         created_at: app.created_at || new Date().toISOString(),
+        // Persist the general submission and its answers in one database write.
+        ...(isGeneralApplication ? { answers: app.answers ?? {} } : {}),
       };
       const { error: aErr } = await client.from('applications').insert(cleanApp);
       if (aErr) {
@@ -474,7 +486,7 @@ export const CloudSyncService = {
       }
 
       // Save application answers in Supabase application_answers table
-      if (app.answers && typeof app.answers === 'object') {
+      if (!isGeneralApplication && app.answers && typeof app.answers === 'object') {
         const answersEntries = Object.entries(app.answers)
           .filter(([_, val]) => val !== undefined && val !== null && val !== '')
           .map(([key, val]) => ({

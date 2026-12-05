@@ -12,7 +12,7 @@ import {
   ApplicationStatus,
   FormField,
 } from '../types';
-import { DEFAULT_FORM_FIELDS } from './constants';
+import { DEFAULT_FORM_FIELDS, UNASSIGNED_TEAM_LABEL } from './constants';
 import { CloudSyncService } from './cloudSync';
 import { generateUUID, isValidUUID } from './uuid';
 
@@ -279,7 +279,8 @@ export const StorageService = {
     }));
   },
 
-  getTeamById(id: string): Team | undefined {
+  getTeamById(id: string | null): Team | undefined {
+    if (id === null) return undefined;
     return this.getTeams().find((t) => t.id === id);
   },
 
@@ -437,7 +438,8 @@ export const StorageService = {
     return getStored<FormConfig[]>(STORAGE_KEYS.FORM_CONFIGS, INITIAL_FORM_CONFIGS);
   },
 
-  getFormConfigByTeamId(teamId: string): FormConfig | undefined {
+  getFormConfigByTeamId(teamId: string | null): FormConfig | undefined {
+    if (teamId === null) return undefined;
     return this.getFormConfigs().find((f) => f.team_id === teamId);
   },
 
@@ -576,19 +578,15 @@ export const StorageService = {
   },
 
   async submitApplication(submission: {
-    team_slug: string;
+    team_slug: string | null;
     answers: Record<string, any>;
-  }): Promise<{ application: Application; team: Team }> {
-    const team = this.getTeamBySlug(submission.team_slug);
-    if (!team) throw new Error('Invalid or unknown recruitment team link.');
-    if (team.status !== 'active') throw new Error('Recruitment for this team is currently closed.');
+  }): Promise<{ application: Application; team: Team | null }> {
+    const team = submission.team_slug === null ? null : this.getTeamBySlug(submission.team_slug) ?? null;
+    if (submission.team_slug !== null && !team) throw new Error('Invalid or unknown recruitment team link.');
+    if (team && team.status !== 'active') throw new Error('Recruitment for this team is currently closed.');
 
-    let formConfig = this.getFormConfigByTeamId(team.id);
-    if (!formConfig) {
-      formConfig = this.createInitialFormForTeam(team);
-    }
-
-    const latestVersion = this.getLatestPublishedVersion(formConfig.id);
+    const formConfig = team && (this.getFormConfigByTeamId(team.id) ?? this.createInitialFormForTeam(team));
+    const latestVersion = formConfig ? this.getLatestPublishedVersion(formConfig.id) : undefined;
 
     const fullName = String(
       submission.answers['f_full_name'] ||
@@ -609,8 +607,8 @@ export const StorageService = {
     const newApp: Application = {
       id: generateUUID(),
       reference_number: referenceNumber,
-      team_id: team.id,
-      team_name: team.name,
+      team_id: team?.id ?? null,
+      team_name: team?.name ?? UNASSIGNED_TEAM_LABEL,
       form_version_id: isValidUUID(latestVersion?.id || '') ? latestVersion?.id : undefined,
       full_name: fullName,
       phone: phone,
@@ -622,13 +620,20 @@ export const StorageService = {
       notes_count: 0,
     };
 
+    if (!team) {
+      // The public form must reach the shared inbox before confirming receipt.
+      const result = await CloudSyncService.pushApplication(newApp);
+      if (!result.success) throw new Error('Your application could not be saved. Please try again.');
+    }
+
     const apps = this.getApplications();
-    apps.unshift(newApp);
-    setStored(STORAGE_KEYS.APPLICATIONS, apps);
+    if (!apps.some((app) => app.id === newApp.id)) {
+      setStored(STORAGE_KEYS.APPLICATIONS, [newApp, ...apps]);
+    }
 
     this.logActivity({
-      team_id: team.id,
-      team_name: team.name,
+      team_id: newApp.team_id,
+      team_name: newApp.team_name,
       user_name: fullName,
       action: 'Volunteer Application Submitted',
       entity_type: 'application',
@@ -636,9 +641,11 @@ export const StorageService = {
       metadata: { reference: referenceNumber },
     });
 
-    const pushRes = await CloudSyncService.pushApplication(newApp);
-    if (pushRes && !pushRes.success) {
-      console.warn('Cloud sync error for new application, stored locally:', pushRes.error);
+    if (team) {
+      const result = await CloudSyncService.pushApplication(newApp);
+      if (!result.success) {
+        console.warn('Cloud sync error for new application, stored locally:', result.error);
+      }
     }
 
     return { application: newApp, team };
@@ -784,7 +791,7 @@ export const StorageService = {
   },
 
   logActivity(data: {
-    team_id?: string;
+    team_id?: string | null;
     team_name?: string;
     user_id?: string;
     user_name?: string;

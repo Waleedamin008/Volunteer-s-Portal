@@ -1,9 +1,10 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, matchPath } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ConfirmationProvider } from './context/ConfirmationContext';
 import { AppLayout } from './components/layout/AppLayout';
 import { CloudSyncService } from './lib/cloudSync';
+import { GENERAL_VOLUNTEER_FORM_PATH } from './lib/constants';
 
 // Public Pages
 import { LoginPage } from './pages/public/LoginPage';
@@ -72,6 +73,8 @@ const RootRedirector: React.FC = () => {
 
 export const App: React.FC = () => {
   useEffect(() => {
+    if (matchPath(GENERAL_VOLUNTEER_FORM_PATH, window.location.pathname)) return;
+
     // Initial sync from Supabase cloud database
     CloudSyncService.pullAllFromCloud().then(() => {
       CloudSyncService.startRealtimeListener();
@@ -85,7 +88,8 @@ export const App: React.FC = () => {
         <Routes>
           {/* Root Redirect to Login or Dashboard */}
           <Route path="/" element={<RootRedirector />} />
-          <Route path="/join/:slug" element={<PublicJoinPage />} />
+          <Route path={GENERAL_VOLUNTEER_FORM_PATH} element={<PublicJoinPage key="general" />} />
+          <Route path="/join/:slug" element={<PublicJoinPage key="team" />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/portal" element={<LoginPage />} />
           <Route path="/admin/login" element={<LoginPage />} />

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { StorageService } from '../../lib/storage';
 import { CloudSyncService } from '../../lib/cloudSync';
+import { GENERAL_VOLUNTEER_FORM } from '../../lib/constants';
 import { DynamicFormRenderer } from '../../components/forms/DynamicFormRenderer';
 import { Logo } from '../../components/brand/Logo';
 import { Team, FormConfig } from '../../types';
@@ -9,7 +10,7 @@ import { CheckCircle2, AlertCircle, Copy, Check, Shield, Loader2 } from 'lucide-
 
 export const PublicJoinPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(Boolean(slug));
   const [team, setTeam] = useState<Team | null>(null);
   const [formConfig, setFormConfig] = useState<FormConfig | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
@@ -19,30 +20,19 @@ export const PublicJoinPage: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
+    if (!slug) return;
+    const teamSlug = slug;
     let isMounted = true;
 
     async function loadData() {
-      if (!slug) {
-        if (isMounted) setIsLoading(false);
-        return;
-      }
-
       setIsLoading(true);
-
-      // Check local storage first
-      const localTeam = StorageService.getTeamBySlug(slug);
-      if (localTeam && isMounted) {
-        setTeam(localTeam);
-        const config = StorageService.getFormConfigByTeamId(localTeam.id);
-        if (config) setFormConfig(config);
-      }
 
       // Always pull freshest from Supabase cloud database
       await CloudSyncService.pullAllFromCloud();
 
       if (!isMounted) return;
 
-      const syncedTeam = StorageService.getTeamBySlug(slug);
+      const syncedTeam = StorageService.getTeamBySlug(teamSlug);
       if (syncedTeam) {
         setTeam(syncedTeam);
         let config = StorageService.getFormConfigByTeamId(syncedTeam.id);
@@ -66,13 +56,13 @@ export const PublicJoinPage: React.FC = () => {
   }, [slug]);
 
   const handleFormSubmit = async (formData: Record<string, any>) => {
-    if (!team) return;
+    if (isSubmitting || (slug && !team)) return;
     setIsSubmitting(true);
     setErrorMsg('');
 
     try {
       const res = await StorageService.submitApplication({
-        team_slug: team.slug,
+        team_slug: team?.slug ?? null,
         answers: formData,
       });
 
@@ -110,22 +100,8 @@ export const PublicJoinPage: React.FC = () => {
     );
   }
 
-  if (!slug) {
-    return (
-      <div className="min-h-screen bg-brand-ivoryBg flex items-center justify-center p-4">
-        <div className="bg-white p-8 rounded-2xl max-w-md w-full text-center shadow-lg border border-gray-100">
-          <AlertCircle className="w-12 h-12 text-rose-500 mx-auto mb-3" />
-          <h2 className="text-lg font-bold text-brand-navy">Invalid Recruitment Link</h2>
-          <p className="text-xs text-brand-mutedGray mt-2">
-            No recruitment team slug was specified in the URL.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   // Check if team exists
-  if (!team) {
+  if (slug && !team) {
     return (
       <div className="min-h-screen bg-brand-ivoryBg flex items-center justify-center p-4">
         <div className="bg-white p-8 rounded-2xl max-w-md w-full text-center shadow-lg border border-gray-100">
@@ -143,7 +119,7 @@ export const PublicJoinPage: React.FC = () => {
     );
   }
 
-  if (team.status !== 'active') {
+  if (team && team.status !== 'active') {
     return (
       <div className="min-h-screen bg-brand-ivoryBg flex items-center justify-center p-4">
         <div className="bg-white p-8 rounded-2xl max-w-md w-full text-center shadow-lg border border-gray-100">
@@ -163,7 +139,11 @@ export const PublicJoinPage: React.FC = () => {
     );
   }
 
-  if (!formConfig || formConfig.status !== 'published') {
+  const activeForm = slug
+    ? (formConfig?.status === 'published' ? formConfig : null)
+    : GENERAL_VOLUNTEER_FORM;
+
+  if (!activeForm) {
     return (
       <div className="min-h-screen bg-brand-ivoryBg flex items-center justify-center p-4">
         <div className="bg-white p-8 rounded-2xl max-w-md w-full text-center shadow-lg border border-gray-100">
@@ -201,7 +181,7 @@ export const PublicJoinPage: React.FC = () => {
                 </h2>
                 <p className="text-xs sm:text-sm text-brand-mutedGray mt-2 max-w-md mx-auto">
                   Thank you, <strong>{submittedName}</strong>. Your volunteer application for{' '}
-                  <strong>{team.name}</strong> has been registered in our system.
+                  <strong>{team?.name ?? 'MAQAM-E-JOUD Foundation'}</strong> has been registered in our system.
                 </p>
               </div>
 
@@ -237,7 +217,7 @@ export const PublicJoinPage: React.FC = () => {
                   <span>What happens next?</span>
                 </div>
                 <p className="text-[11px] text-brand-mutedGray">
-                  Our team leader will review your profile and contact you via phone, WhatsApp, or email for the introductory orientation, in sha Allah.
+                  {team ? 'Our team leader' : 'Our volunteer recruitment team'} will review your profile and contact you via phone, WhatsApp, or email for the introductory orientation, in sha Allah.
                 </p>
               </div>
 
@@ -264,8 +244,8 @@ export const PublicJoinPage: React.FC = () => {
               )}
 
               <DynamicFormRenderer
-                formConfig={formConfig}
-                teamName={team.name}
+                formConfig={activeForm}
+                teamName={team?.name ?? null}
                 onSubmit={handleFormSubmit}
                 isSubmitting={isSubmitting}
               />

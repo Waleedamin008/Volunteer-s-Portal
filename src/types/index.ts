@@ -102,7 +102,7 @@ export type ApplicationStatus =
 export interface Application {
   id: string;
   reference_number: string;
-  team_id: string;
+  team_id: string | null;
   team_name?: string;
   form_version_id?: string;
   full_name: string;
@@ -145,7 +145,7 @@ export interface ApplicationStatusHistory {
 
 export interface ActivityLog {
   id: string;
-  team_id?: string;
+  team_id?: string | null;
   team_name?: string;
   user_id?: string;
   user_name?: string;

@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS public.form_configs (
 CREATE TABLE IF NOT EXISTS public.applications (
     id TEXT PRIMARY KEY,
     reference_number TEXT NOT NULL UNIQUE,
-    team_id TEXT NOT NULL,
+    team_id TEXT,
     team_name TEXT,
     form_version_id TEXT,
     full_name TEXT NOT NULL,
@@ -58,6 +58,10 @@ CREATE TABLE IF NOT EXISTS public.applications (
     answers JSONB NOT NULL DEFAULT '{}'::jsonb,
     notes_count INTEGER NOT NULL DEFAULT 0
 );
+
+ALTER TABLE public.applications
+    ALTER COLUMN team_id DROP NOT NULL,
+    ADD COLUMN IF NOT EXISTS answers JSONB NOT NULL DEFAULT '{}'::jsonb;
 
 -- 4. Application Notes Table
 CREATE TABLE IF NOT EXISTS public.application_notes (

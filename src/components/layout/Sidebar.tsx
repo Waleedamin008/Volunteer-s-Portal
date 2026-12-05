@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Logo } from '../brand/Logo';
-import { StorageService } from '../../lib/storage';
+import { GENERAL_VOLUNTEER_FORM_PATH } from '../../lib/constants';
 
 interface SidebarProps {
   isOpen?: boolean;
@@ -27,9 +27,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
   const navigate = useNavigate();
 
   const isAdmin = user?.role === 'admin';
-  const allTeams = StorageService.getTeams();
-  const activeTeams = allTeams.filter((t) => t.status === 'active');
-  const primaryPublicSlug = activeTeams.length > 0 ? activeTeams[0].slug : null;
 
   const adminNavItems = [
     { to: '/admin/dashboard', icon: LayoutDashboard, label: 'Overview' },
@@ -135,28 +132,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
               Public Portal
             </p>
             {isAdmin ? (
-              primaryPublicSlug ? (
-                <NavLink
-                  to={`/join/${primaryPublicSlug}`}
-                  target="_blank"
-                  className="flex items-center justify-between px-3.5 py-2 rounded-lg text-xs text-gray-300 hover:text-white hover:bg-white/5 transition-colors"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <ExternalLink className="w-3.5 h-3.5 text-brand-lightGold" />
-                    <span>Public Joining Form</span>
-                  </div>
-                  <span className="text-[10px] text-brand-lightGold bg-white/10 px-1.5 py-0.5 rounded">
-                    Live
-                  </span>
-                </NavLink>
-              ) : (
-                <NavLink
-                  to="/admin/teams"
-                  className="flex items-center justify-between px-3.5 py-2 rounded-lg text-xs text-gray-400 hover:text-gray-200 transition-colors"
-                >
-                  <span className="italic text-[11px]">Create team to enable links</span>
-                </NavLink>
-              )
+              <NavLink
+                to={GENERAL_VOLUNTEER_FORM_PATH}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-2.5 px-3.5 py-2 rounded-lg text-xs text-gray-300 hover:text-white hover:bg-white/5 transition-colors"
+              >
+                <ExternalLink className="w-3.5 h-3.5 text-brand-lightGold" aria-hidden="true" />
+                <span>General Volunteer Form</span>
+              </NavLink>
             ) : activeTeam ? (
               <NavLink
                 to={`/join/${activeTeam.slug}`}

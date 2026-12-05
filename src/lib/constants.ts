@@ -1,5 +1,8 @@
 import { FormField, ApplicationStatus } from '../types';
 
+export const GENERAL_VOLUNTEER_FORM_PATH = '/join';
+export const UNASSIGNED_TEAM_LABEL = 'Unassigned';
+
 export const DEFAULT_FORM_FIELDS: FormField[] = [
   {
     id: 'f_full_name',
@@ -160,6 +163,12 @@ export const DEFAULT_FORM_FIELDS: FormField[] = [
     order: 16,
   },
 ];
+
+export const GENERAL_VOLUNTEER_FORM = {
+  title: 'General Volunteer Application',
+  description: 'Apply to volunteer with MAQAM-E-JOUD Foundation. Tell us about your skills, interests, and availability.',
+  fields: DEFAULT_FORM_FIELDS,
+};
 
 export const STATUS_META: Record<
   ApplicationStatus,

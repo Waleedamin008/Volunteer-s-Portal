@@ -22,6 +22,7 @@ import { generateApplicantPDF } from '../../lib/pdfGenerator';
 import { exportApplicationsToExcel, exportApplicationsToCSV } from '../../lib/exportUtils';
 import { EmptyState } from '../common/EmptyState';
 import { StorageService } from '../../lib/storage';
+import { UNASSIGNED_TEAM_LABEL } from '../../lib/constants';
 
 interface ApplicationTableProps {
   applications: Application[];
@@ -43,7 +44,7 @@ export const ApplicationTable: React.FC<ApplicationTableProps> = ({
   const [teamFilter, setTeamFilter] = useState<string>('all');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [requestedPage, setCurrentPage] = useState(1);
   const pageSize = 10;
 
   const { user } = useAuth();
@@ -82,6 +83,7 @@ export const ApplicationTable: React.FC<ApplicationTableProps> = ({
   };
 
   // Filter & Sort
+  const selectedTeamId = teamFilter === 'unassigned' ? null : teamFilter;
   const filtered = applications.filter((app) => {
     if (searchTerm.trim()) {
       const q = searchTerm.toLowerCase();
@@ -96,7 +98,7 @@ export const ApplicationTable: React.FC<ApplicationTableProps> = ({
       return false;
     }
 
-    if (teamFilter !== 'all' && app.team_id !== teamFilter) {
+    if (teamFilter !== 'all' && app.team_id !== selectedTeamId) {
       return false;
     }
 
@@ -110,6 +112,7 @@ export const ApplicationTable: React.FC<ApplicationTableProps> = ({
 
   // Pagination
   const totalPages = Math.ceil(sorted.length / pageSize) || 1;
+  const currentPage = Math.min(requestedPage, totalPages);
   const paginated = sorted.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const handlePageChange = (p: number) => {
@@ -158,8 +161,7 @@ export const ApplicationTable: React.FC<ApplicationTableProps> = ({
             </select>
           </div>
 
-          {/* Team Filter (if multiple teams) */}
-          {showTeamColumn && teams.length > 0 && (
+          {showTeamColumn && (
             <div className="flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs flex-1 sm:flex-initial">
               <select
                 value={teamFilter}
@@ -170,6 +172,7 @@ export const ApplicationTable: React.FC<ApplicationTableProps> = ({
                 className="bg-transparent text-brand-navy font-medium focus:outline-none cursor-pointer w-full max-w-[140px] truncate text-xs"
               >
                 <option value="all">All Teams</option>
+                <option value="unassigned">{UNASSIGNED_TEAM_LABEL}</option>
                 {teams.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
