@@ -231,17 +231,20 @@ export const PublicInternshipJoinPage: React.FC = () => {
     );
   }
 
+  const hasUpdatedTemplate = Boolean(
+    batch.form_fields?.some((f) => f.id === 'f_declarations')
+  );
+
   const formConfig = {
-    title: batch.form_title || `${batch.name} — Internship Application`,
+    title: batch.form_title || `${batch.name} — 3-Month Digital Volunteer Internship`,
     description:
       batch.form_description ||
       batch.description ||
-      'Apply to join MAQAM-E-JOUD Foundation Volunteer Internship Program.',
+      'Apply to join MAQAM-E-JOUD Foundation 3-Month Volunteer Internship Program.',
     submit_button_text: 'Submit Internship Application',
-    fields:
-      batch.form_fields && batch.form_fields.length > 0
-        ? batch.form_fields
-        : DEFAULT_INTERNSHIP_FORM_FIELDS,
+    fields: hasUpdatedTemplate
+      ? batch.form_fields!
+      : DEFAULT_INTERNSHIP_FORM_FIELDS,
   };
 
   return (

@@ -57,8 +57,8 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
   const validate = (): boolean => {
     const newErrors: Record<string, string> = {};
     formConfig.fields.forEach((f) => {
+      const val = formData[f.id];
       if (f.required) {
-        const val = formData[f.id];
         if (
           val === undefined ||
           val === null ||
@@ -69,9 +69,19 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
           newErrors[f.id] = `${f.label} is required.`;
         }
       }
-      if (f.type === 'email' && formData[f.id]) {
+      if (
+        f.type === 'multiple_choice' &&
+        f.validation?.min &&
+        (!Array.isArray(val) || val.length < f.validation.min)
+      ) {
+        newErrors[f.id] =
+          f.options && f.validation.min === f.options.length
+            ? `Please select all ${f.validation.min} required statements.`
+            : `Please select at least ${f.validation.min} options.`;
+      }
+      if (f.type === 'email' && val) {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(String(formData[f.id]))) {
+        if (!emailRegex.test(String(val))) {
           newErrors[f.id] = 'Please provide a valid email address.';
         }
       }
@@ -132,19 +142,32 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
 
       {/* Form Fields List */}
       <div className="space-y-5">
-        {sortedFields.map((field) => {
+        {sortedFields.map((field, index) => {
           const fieldError = errors[field.id];
           const val = formData[field.id];
+          const prevSection = index > 0 ? sortedFields[index - 1].section : undefined;
+          const showSectionHeader = Boolean(field.section && field.section !== prevSection);
+          const hasLongOptions = Boolean(
+            field.options?.some((opt) => opt.length > 36)
+          );
 
           return (
-            <div
-              key={field.id}
-              className={`p-3.5 rounded-xl border transition-all ${
-                fieldError
-                  ? 'border-rose-300 bg-rose-50/30'
-                  : 'border-gray-200/90 bg-white hover:border-gray-300 shadow-2xs'
-              }`}
-            >
+            <React.Fragment key={field.id}>
+              {showSectionHeader && (
+                <div className="pt-3 pb-1 border-b border-brand-gold/30 flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-brand-gold shrink-0" />
+                  <h3 className="text-sm sm:text-base font-bold text-brand-navy tracking-tight">
+                    {field.section}
+                  </h3>
+                </div>
+              )}
+              <div
+                className={`p-3.5 rounded-xl border transition-all ${
+                  fieldError
+                    ? 'border-rose-300 bg-rose-50/30'
+                    : 'border-gray-200/90 bg-white hover:border-gray-300 shadow-2xs'
+                }`}
+              >
               <label className="text-xs sm:text-sm font-semibold text-brand-navy block mb-1">
                 {field.label}{' '}
                 {field.required && <span className="text-rose-500 font-bold">*</span>}
@@ -251,7 +274,11 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
               )}
 
               {field.type === 'multiple_choice' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1">
+                <div
+                  className={`grid gap-2 mt-1 ${
+                    hasLongOptions ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
+                  }`}
+                >
                   {field.options?.map((opt, i) => {
                     const isChecked = Array.isArray(val) && val.includes(opt);
                     return (
@@ -316,7 +343,8 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
                   <span>{fieldError}</span>
                 </p>
               )}
-            </div>
+              </div>
+            </React.Fragment>
           );
         })}
       </div>

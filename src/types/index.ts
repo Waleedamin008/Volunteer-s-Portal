@@ -48,6 +48,7 @@ export type FormFieldType =
 export interface FormField {
   id: string;
   label: string;
+  section?: string;
   description?: string;
   placeholder?: string;
   type: FormFieldType;

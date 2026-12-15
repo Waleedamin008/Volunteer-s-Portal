@@ -77,7 +77,10 @@ export const AdminInternshipAppsPage: React.FC = () => {
 
   const openApproveModal = (app: InternshipApplication) => {
     setApproveApp(app);
-    setAssignTrack(app.preferred_track || INTERNSHIP_TRACKS[0]);
+    const matchedTrack = INTERNSHIP_TRACKS.includes(app.preferred_track)
+      ? app.preferred_track
+      : INTERNSHIP_TRACKS[0];
+    setAssignTrack(matchedTrack);
     setTempPassword(InternshipService.generateTempPassword(app.full_name));
     setApproveError('');
     setInductedCreds(null);

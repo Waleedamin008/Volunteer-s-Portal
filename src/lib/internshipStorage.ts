@@ -307,9 +307,20 @@ export const InternshipService = {
     const fullName = String(data.answers['f_full_name'] || 'Applicant').trim();
     const email = String(data.answers['f_email'] || '').trim().toLowerCase();
     const phone = String(data.answers['f_phone'] || '').trim();
-    const city = String(data.answers['f_city'] || '').trim();
-    const university = String(data.answers['f_university'] || '').trim();
-    const preferredTrack = String(data.answers['f_track'] || 'Field Operations').trim();
+    const cityRaw = String(data.answers['f_city'] || '').trim();
+    const countryRaw = String(data.answers['f_country'] || '').trim();
+    const city = countryRaw ? `${cityRaw}, ${countryRaw}` : cityRaw;
+    const university = String(
+      data.answers['f_university'] || data.answers['f_current_status'] || ''
+    ).trim();
+
+    const areas = Array.isArray(data.answers['f_contribution_areas'])
+      ? (data.answers['f_contribution_areas'] as string[])
+      : [];
+    const primaryArea = areas.find((a) => a !== 'Other') || areas[0];
+    const preferredTrack = String(
+      data.answers['f_track'] || primaryArea || 'Social Media Management'
+    ).trim();
 
     const randomCode = Math.floor(1000 + Math.random() * 9000);
     const referenceNumber = `MJ-INT-${new Date().getFullYear()}-${randomCode}`;
