@@ -13,9 +13,15 @@ import {
   Sparkles,
   ArrowLeft,
   AlertCircle,
+  Mail,
+  Phone,
+  MapPin,
+  ExternalLink,
+  Calendar,
 } from 'lucide-react';
 import { Header } from '../../components/layout/Header';
 import { InternshipService } from '../../lib/internshipStorage';
+import { StorageService } from '../../lib/storage';
 import { useAuth } from '../../context/AuthContext';
 import { useConfirm } from '../../context/ConfirmationContext';
 import {
@@ -52,6 +58,7 @@ export const AdminInternshipAppsPage: React.FC = () => {
     track: string;
   } | null>(null);
   const [copiedCreds, setCopiedCreds] = useState(false);
+  const [copiedAppId, setCopiedAppId] = useState<string | null>(null);
 
   useEffect(() => {
     const handleSync = () => setSyncTick((v) => v + 1);
@@ -172,6 +179,35 @@ export const AdminInternshipAppsPage: React.FC = () => {
     navigator.clipboard.writeText(msg);
     setCopiedCreds(true);
     setTimeout(() => setCopiedCreds(false), 3000);
+  };
+
+  const handleCopyApplicantCredentials = (app: InternshipApplication) => {
+    const internee = app.approved_internee_id
+      ? InternshipService.getInterneeById(app.approved_internee_id)
+      : InternshipService.getInternees(app.batch_id).find(
+          (i) => i.email.toLowerCase() === app.email.toLowerCase()
+        );
+    const pw = StorageService.getUserPassword(app.email);
+    const loginUrl = `${window.location.origin}/login`;
+    const batchName = app.batch_name || 'Internship Batch';
+    const track = internee?.track || app.preferred_track || 'Volunteer Internship';
+
+    const msg = [
+      `Assalam-o-Alaikum ${app.full_name}!`,
+      `Congratulations! You have been selected for the MAQAM-E-JOUD Foundation Volunteer Internship Program.`,
+      ``,
+      `Batch: ${batchName}`,
+      `Assigned Track: ${track}`,
+      `Internee Portal: ${loginUrl}`,
+      `Email: ${app.email}`,
+      `Password: ${pw}`,
+      ``,
+      `Please sign in to view your tasks, submit deliverables, and track live cohort rankings!`,
+    ].join('\n');
+
+    navigator.clipboard.writeText(msg);
+    setCopiedAppId(app.id);
+    setTimeout(() => setCopiedAppId(null), 2500);
   };
 
   const handleDelete = async (app: InternshipApplication) => {
@@ -314,13 +350,30 @@ export const AdminInternshipAppsPage: React.FC = () => {
                         <Eye className="w-3.5 h-3.5 text-brand-gold" />
                         <span>View</span>
                       </button>
-                      {app.status !== 'approved' && (
+                      {app.status !== 'approved' ? (
                         <button
                           onClick={() => openApproveModal(app)}
                           className="flex-1 py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <UserPlus className="w-3.5 h-3.5" />
                           <span>Approve</span>
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => handleCopyApplicantCredentials(app)}
+                          className="flex-1 py-2 px-3 bg-brand-warmIvory/70 hover:bg-brand-warmIvory border border-brand-gold/40 text-brand-navy text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          {copiedAppId === app.id ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 text-emerald-600" />
+                              <span className="text-emerald-700">Copied!</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3.5 h-3.5 text-brand-gold" />
+                              <span>Credentials</span>
+                            </>
+                          )}
                         </button>
                       )}
                       <button
@@ -392,13 +445,30 @@ export const AdminInternshipAppsPage: React.FC = () => {
                             <Eye className="w-3.5 h-3.5 text-brand-gold" />
                             <span>View</span>
                           </button>
-                          {app.status !== 'approved' && (
+                          {app.status !== 'approved' ? (
                             <button
                               onClick={() => openApproveModal(app)}
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg cursor-pointer shadow-2xs"
                             >
                               <UserPlus className="w-3.5 h-3.5" />
                               <span>Approve &amp; Induct</span>
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => handleCopyApplicantCredentials(app)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold bg-brand-warmIvory/70 hover:bg-brand-warmIvory border border-brand-gold/40 text-brand-navy rounded-lg cursor-pointer shadow-2xs"
+                            >
+                              {copiedAppId === app.id ? (
+                                <>
+                                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                  <span className="text-emerald-700">Copied!</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-3.5 h-3.5 text-brand-gold" />
+                                  <span>Copy Credentials</span>
+                                </>
+                              )}
                             </button>
                           )}
                           <button
@@ -420,102 +490,282 @@ export const AdminInternshipAppsPage: React.FC = () => {
         )}
       </div>
 
-      {/* Application Detail Modal */}
-      {detailApp && (
-        <div
-          className="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
-          onClick={() => setDetailApp(null)}
-        >
+      {/* Enhanced Candidate Profile View Modal */}
+      {detailApp && (() => {
+        const answers = detailApp.answers || {};
+        const knownIds = new Set(DEFAULT_INTERNSHIP_FORM_FIELDS.map((f) => f.id));
+        const extraEntries = Object.entries(answers).filter(([k]) => !knownIds.has(k));
+
+        // Group known fields by section in canonical order
+        const sections: { title: string; items: { id: string; label: string; value: any }[] }[] = [];
+        DEFAULT_INTERNSHIP_FORM_FIELDS.forEach((f) => {
+          if (answers[f.id] === undefined || answers[f.id] === '') return;
+          const secTitle = f.section || 'Details';
+          let sec = sections.find((s) => s.title === secTitle);
+          if (!sec) {
+            sec = { title: secTitle, items: [] };
+            sections.push(sec);
+          }
+          sec.items.push({ id: f.id, label: f.label, value: answers[f.id] });
+        });
+
+        const initials = detailApp.full_name
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((p) => p[0]?.toUpperCase() || '')
+          .join('');
+
+        return (
           <div
-            className="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-gray-100 my-auto max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto"
+            onClick={() => setDetailApp(null)}
           >
-            <div className="flex items-start justify-between pb-3 border-b border-gray-100">
-              <div>
-                <span className="text-[11px] font-mono font-bold text-brand-gold">
-                  {detailApp.reference_number}
-                </span>
-                <h3 className="text-lg font-bold text-brand-navy">{detailApp.full_name}</h3>
-                <p className="text-xs text-brand-mutedGray">
-                  {detailApp.email} &bull; {detailApp.phone} &bull; {detailApp.batch_name}
-                </p>
-              </div>
-              <button
-                onClick={() => setDetailApp(null)}
-                className="text-gray-400 hover:text-gray-600 p-1 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Status & Quick Induct */}
-            <div className="my-4 p-3 rounded-xl bg-gray-50 border border-gray-100 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-brand-navy">Review Status:</span>
-                <select
-                  value={detailApp.status}
-                  onChange={(e) =>
-                    handleStatusChange(detailApp, e.target.value as InternshipApplicationStatus)
-                  }
-                  className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-gray-300 bg-white text-brand-navy"
-                >
-                  {Object.entries(INTERNSHIP_APP_STATUS_META).map(([k, meta]) => (
-                    <option key={k} value={k}>
-                      {meta.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {detailApp.status !== 'approved' && (
+            <div
+              className="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-gray-100 my-auto max-h-[92vh] overflow-hidden flex flex-col"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Navy Executive Profile Banner */}
+              <div className="bg-brand-navy text-white p-4 sm:p-6 relative">
                 <button
-                  onClick={() => openApproveModal(detailApp)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm cursor-pointer"
+                  onClick={() => setDetailApp(null)}
+                  className="absolute right-3.5 top-3.5 text-gray-300 hover:text-white p-1.5 rounded-lg hover:bg-white/10 cursor-pointer"
                 >
-                  <UserPlus className="w-3.5 h-3.5" />
-                  <span>Approve &amp; Issue Credentials</span>
+                  <X className="w-5 h-5" />
                 </button>
-              )}
-            </div>
 
-            {/* Answers */}
-            <div className="space-y-2.5">
-              {Object.entries(detailApp.answers || {}).map(([key, val]) => (
-                <div key={key} className="p-3 rounded-xl border border-gray-100 bg-white">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-brand-mutedGray block mb-0.5">
-                    {fieldLabelMap[key] || key.replace(/^f_/, '').replace(/_/g, ' ')}
-                  </span>
-                  <p className="text-xs text-brand-charcoal whitespace-pre-wrap break-words">
-                    {Array.isArray(val) ? val.join(', ') : String(val || '—')}
-                  </p>
+                <div className="flex items-start gap-3.5 pr-8">
+                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-brand-gold text-brand-navy font-bold text-base sm:text-lg flex items-center justify-center shrink-0 shadow-sm">
+                    {initials || 'A'}
+                  </div>
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="px-2 py-0.5 rounded bg-white/10 border border-brand-gold/40 text-brand-gold text-[10px] font-mono font-bold">
+                        {detailApp.reference_number}
+                      </span>
+                      <span className="text-[11px] text-brand-lightGold flex items-center gap-1">
+                        <Calendar className="w-3 h-3" />
+                        {new Date(detailApp.submitted_at).toLocaleDateString('en-US', {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}
+                      </span>
+                    </div>
+                    <h3 className="text-lg sm:text-xl font-bold truncate">
+                      {detailApp.full_name}
+                    </h3>
+                    <p className="text-xs text-gray-300">
+                      {detailApp.batch_name} &bull;{' '}
+                      <span className="text-brand-lightGold font-semibold">
+                        {detailApp.preferred_track}
+                      </span>
+                    </p>
+                  </div>
                 </div>
-              ))}
-            </div>
 
-            {/* Internal Evaluator Notes */}
-            <div className="mt-4 pt-4 border-t border-gray-100 space-y-2">
-              <label className="text-xs font-bold text-brand-navy block">
-                Interview / Evaluator Notes
-              </label>
-              <textarea
-                rows={2}
-                placeholder="Add interview impression, recommended track, or selection remarks..."
-                value={reviewerNotes}
-                onChange={(e) => setReviewerNotes(e.target.value)}
-                className="w-full p-2.5 text-xs rounded-xl border border-gray-300 focus:ring-2 focus:ring-brand-gold focus:outline-none"
-              />
-              <div className="flex justify-end">
-                <button
-                  onClick={handleSaveNotes}
-                  className="px-4 py-1.5 bg-brand-navy hover:bg-brand-darkNavy text-white text-xs font-semibold rounded-lg cursor-pointer"
-                >
-                  Save Notes
-                </button>
+                {/* Quick Contact Strip */}
+                <div className="mt-4 flex flex-wrap gap-2 text-[11px]">
+                  <a
+                    href={`mailto:${detailApp.email}`}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-white transition-colors"
+                  >
+                    <Mail className="w-3 h-3 text-brand-gold" />
+                    <span className="truncate max-w-[200px]">{detailApp.email}</span>
+                  </a>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 text-white">
+                    <Phone className="w-3 h-3 text-brand-gold" />
+                    <span>{detailApp.phone}</span>
+                  </span>
+                  {detailApp.city && (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 text-white">
+                      <MapPin className="w-3 h-3 text-brand-gold" />
+                      <span>{detailApp.city}</span>
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Scrollable Body */}
+              <div className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1 bg-brand-ivoryBg/40">
+                {/* Status & Credentials Action Bar */}
+                <div className="p-3.5 rounded-xl bg-white border border-gray-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold text-brand-navy shrink-0">
+                      Review Status:
+                    </span>
+                    <select
+                      value={detailApp.status}
+                      onChange={(e) =>
+                        handleStatusChange(detailApp, e.target.value as InternshipApplicationStatus)
+                      }
+                      className="flex-1 sm:flex-none px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-gray-300 bg-white text-brand-navy"
+                    >
+                      {Object.entries(INTERNSHIP_APP_STATUS_META).map(([k, meta]) => (
+                        <option key={k} value={k}>
+                          {meta.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {detailApp.status !== 'approved' ? (
+                    <button
+                      onClick={() => openApproveModal(detailApp)}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm cursor-pointer"
+                    >
+                      <UserPlus className="w-3.5 h-3.5" />
+                      <span>Approve &amp; Issue Credentials</span>
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => handleCopyApplicantCredentials(detailApp)}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-brand-navy hover:bg-brand-darkNavy text-white text-xs font-bold rounded-lg shadow-sm cursor-pointer"
+                    >
+                      {copiedAppId === detailApp.id ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-400" />
+                          <span>Credentials Copied!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5 text-brand-gold" />
+                          <span>Copy Login Credentials</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+
+                {/* Categorized Profile Sections */}
+                {sections.map((sec) => (
+                  <div
+                    key={sec.title}
+                    className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs space-y-3"
+                  >
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-brand-navy pb-2 border-b border-gray-100 flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-brand-gold" />
+                      <span>{sec.title}</span>
+                    </h4>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {sec.items.map((item) => {
+                        const isArray = Array.isArray(item.value);
+                        const isLong =
+                          isArray ||
+                          item.id === 'f_motivation' ||
+                          item.id === 'f_contribution_vision' ||
+                          item.id === 'f_experience_details' ||
+                          String(item.value).length > 55;
+                        const isPortfolio = item.id === 'f_portfolio' && String(item.value).trim();
+                        const isDecl = item.id === 'f_declarations' && isArray;
+
+                        return (
+                          <div
+                            key={item.id}
+                            className={`p-3 rounded-lg bg-gray-50/80 border border-gray-100 ${
+                              isLong ? 'sm:col-span-2' : ''
+                            }`}
+                          >
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-brand-mutedGray block mb-1">
+                              {item.label}
+                            </span>
+
+                            {isDecl ? (
+                              <div className="space-y-1">
+                                {(item.value as string[]).map((stmt, i) => (
+                                  <div
+                                    key={i}
+                                    className="flex items-start gap-1.5 text-xs text-emerald-800"
+                                  >
+                                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                                    <span>{stmt}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : isArray ? (
+                              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                                {(item.value as string[]).map((chip, i) => (
+                                  <span
+                                    key={i}
+                                    className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-brand-warmIvory border border-brand-gold/40 text-brand-navy"
+                                  >
+                                    {chip}
+                                  </span>
+                                ))}
+                              </div>
+                            ) : isPortfolio ? (
+                              <a
+                                href={
+                                  String(item.value).startsWith('http')
+                                    ? String(item.value)
+                                    : `https://${String(item.value)}`
+                                }
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:underline break-all"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                                <span>{String(item.value)}</span>
+                              </a>
+                            ) : (
+                              <p className="text-xs font-medium text-brand-navy whitespace-pre-wrap break-words leading-relaxed">
+                                {String(item.value || '—')}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+
+                {/* Custom / Extra Fields if any */}
+                {extraEntries.length > 0 && (
+                  <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs space-y-2.5">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-brand-navy pb-2 border-b border-gray-100">
+                      Additional Responses
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {extraEntries.map(([key, val]) => (
+                        <div key={key} className="p-3 rounded-lg bg-gray-50 border border-gray-100">
+                          <span className="text-[10px] font-bold uppercase text-brand-mutedGray block mb-0.5">
+                            {fieldLabelMap[key] || key.replace(/^f_/, '').replace(/_/g, ' ')}
+                          </span>
+                          <p className="text-xs font-medium text-brand-navy break-words">
+                            {Array.isArray(val) ? val.join(', ') : String(val || '—')}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Internal Evaluator Notes */}
+                <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs space-y-2">
+                  <label className="text-xs font-bold text-brand-navy block">
+                    Interview / Evaluator Notes
+                  </label>
+                  <textarea
+                    rows={2}
+                    placeholder="Add interview impression, recommended track, or selection remarks..."
+                    value={reviewerNotes}
+                    onChange={(e) => setReviewerNotes(e.target.value)}
+                    className="w-full p-2.5 text-xs rounded-xl border border-gray-300 focus:ring-2 focus:ring-brand-gold focus:outline-none"
+                  />
+                  <div className="flex justify-end">
+                    <button
+                      onClick={handleSaveNotes}
+                      className="px-4 py-1.5 bg-brand-navy hover:bg-brand-darkNavy text-white text-xs font-semibold rounded-lg cursor-pointer"
+                    >
+                      Save Notes
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Approve & Issue Internee Credentials Modal */}
       {approveApp && (
