@@ -1,4 +1,4 @@
-export type UserRole = 'admin' | 'team_leader';
+export type UserRole = 'admin' | 'team_leader' | 'internee';
 
 export interface UserProfile {
   id: string;
@@ -155,4 +155,176 @@ export interface ActivityLog {
   metadata?: Record<string, any>;
   created_at: string;
 }
+
+// ====================================================================
+// Volunteer Internship Program Types
+// ====================================================================
+
+export type InternshipBatchStatus = 'upcoming' | 'active' | 'completed' | 'archived';
+export type LeaderboardVisibility = 'full_names' | 'initials' | 'top_10';
+
+export interface InternshipBatch {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  start_date: string;
+  end_date: string;
+  status: InternshipBatchStatus;
+  max_seats?: number;
+  mentor_id?: string;
+  mentor_name?: string;
+  leaderboard_visibility: LeaderboardVisibility;
+  min_certificate_progress: number;
+  toppers_locked: boolean;
+  form_title?: string;
+  form_description?: string;
+  form_fields?: FormField[];
+  created_at: string;
+  updated_at: string;
+}
+
+export type InternshipApplicationStatus =
+  | 'new'
+  | 'shortlisted'
+  | 'interview_scheduled'
+  | 'approved'
+  | 'rejected'
+  | 'waitlisted';
+
+export interface InternshipApplication {
+  id: string;
+  reference_number: string;
+  batch_id: string;
+  batch_name?: string;
+  full_name: string;
+  email: string;
+  phone: string;
+  university?: string;
+  city?: string;
+  preferred_track: string;
+  status: InternshipApplicationStatus;
+  answers: Record<string, any>;
+  reviewer_notes?: string;
+  approved_internee_id?: string;
+  submitted_at: string;
+  created_at: string;
+}
+
+export type InterneeStatus = 'active' | 'completed' | 'dropped';
+
+export interface InterneeProfile {
+  id: string;
+  user_id: string;
+  batch_id: string;
+  application_id?: string;
+  full_name: string;
+  email: string;
+  phone?: string;
+  track: string;
+  university?: string;
+  city?: string;
+  status: InterneeStatus;
+  certificate_unlocked?: boolean;
+  certificate_code?: string;
+  joined_at: string;
+  created_at: string;
+}
+
+export type TaskCategory =
+  | 'fieldwork'
+  | 'fundraising'
+  | 'media'
+  | 'research'
+  | 'attendance'
+  | 'general';
+
+export type TaskPriority = 'normal' | 'high' | 'urgent';
+
+export interface InternshipTask {
+  id: string;
+  batch_id: string;
+  title: string;
+  description: string;
+  category: TaskCategory;
+  max_points: number;
+  due_date: string;
+  priority: TaskPriority;
+  requires_submission: boolean;
+  is_bonus: boolean;
+  target_type: 'all' | 'track' | 'selected';
+  target_track?: string;
+  assigned_internee_ids?: string[];
+  resource_url?: string;
+  created_by_name: string;
+  created_at: string;
+}
+
+export type TaskSubmissionStatus =
+  | 'pending'
+  | 'submitted'
+  | 'revision_requested'
+  | 'graded';
+
+export interface TaskSubmission {
+  id: string;
+  task_id: string;
+  batch_id: string;
+  internee_id: string;
+  status: TaskSubmissionStatus;
+  submission_notes?: string;
+  proof_url?: string;
+  submitted_at?: string;
+  points_awarded: number;
+  feedback?: string;
+  graded_by_name?: string;
+  graded_at?: string;
+  updated_at: string;
+}
+
+export interface BatchAnnouncement {
+  id: string;
+  batch_id: string;
+  title: string;
+  message: string;
+  resource_link?: string;
+  pinned: boolean;
+  author_name: string;
+  created_at: string;
+}
+
+export interface CategoryScoreSummary {
+  earned: number;
+  possible: number;
+  completed: number;
+  total: number;
+}
+
+export interface InterneeProgressSummary {
+  internee: InterneeProfile;
+  rank: number;
+  corePointsEarned: number;
+  corePointsPossible: number;
+  bonusPointsEarned: number;
+  totalScore: number;
+  progressPercent: number;
+  tasksAssigned: number;
+  tasksCompleted: number;
+  tasksSubmittedPending: number;
+  revisionRequestedCount: number;
+  onTimeCount: number;
+  onTimeRate: number;
+  qualityAverage: number;
+  categoryScores: Record<TaskCategory, CategoryScoreSummary>;
+  badges: string[];
+  latestCompletionAt?: string;
+}
+
+export interface CategoryTopperAward {
+  category: TaskCategory | 'punctuality';
+  awardTitle: string;
+  winner: InterneeProgressSummary;
+  scoreLabel: string;
+}
+
 

@@ -1,12 +1,15 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { UserProfile, Team } from '../types';
+import { UserProfile, Team, InterneeProfile, InternshipBatch } from '../types';
 import { StorageService } from '../lib/storage';
+import { InternshipService } from '../lib/internshipStorage';
 
 interface AuthContextType {
   user: UserProfile | null;
   assignedTeams: Team[];
   activeTeam: Team | null;
   setActiveTeam: (team: Team | null) => void;
+  interneeProfile: InterneeProfile | null;
+  activeBatch: InternshipBatch | null;
   login: (email: string, password?: string) => boolean;
   logout: () => void;
   refreshUserData: () => void;
@@ -19,6 +22,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<UserProfile | null>(null);
   const [assignedTeams, setAssignedTeams] = useState<Team[]>([]);
   const [activeTeam, setActiveTeam] = useState<Team | null>(null);
+  const [interneeProfile, setInterneeProfile] = useState<InterneeProfile | null>(null);
+  const [activeBatch, setActiveBatch] = useState<InternshipBatch | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const loadUserData = (currentUserId?: string) => {
@@ -38,6 +43,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const teams = StorageService.getUserTeams(found.id);
         setAssignedTeams(teams);
         setActiveTeam(teams.length > 0 ? teams[0] : null);
+
+        if (found.role === 'internee') {
+          const iProfile = InternshipService.getPrimaryInterneeForUser(found.id) || null;
+          setInterneeProfile(iProfile);
+          setActiveBatch(iProfile ? InternshipService.getBatchById(iProfile.batch_id) || null : null);
+        } else {
+          setInterneeProfile(null);
+          setActiveBatch(null);
+        }
+
         setIsLoading(false);
         return;
       }
@@ -47,6 +62,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
     setAssignedTeams([]);
     setActiveTeam(null);
+    setInterneeProfile(null);
+    setActiveBatch(null);
     setIsLoading(false);
   };
 
@@ -76,6 +93,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const teams = StorageService.getUserTeams(found.id);
     setAssignedTeams(teams);
     setActiveTeam(teams.length > 0 ? teams[0] : null);
+
+    if (found.role === 'internee') {
+      const iProfile = InternshipService.getPrimaryInterneeForUser(found.id) || null;
+      setInterneeProfile(iProfile);
+      setActiveBatch(iProfile ? InternshipService.getBatchById(iProfile.batch_id) || null : null);
+    } else {
+      setInterneeProfile(null);
+      setActiveBatch(null);
+    }
+
     return true;
   };
 
@@ -83,6 +110,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
     setAssignedTeams([]);
     setActiveTeam(null);
+    setInterneeProfile(null);
+    setActiveBatch(null);
     localStorage.removeItem('mj_current_user_session_v3');
     localStorage.removeItem('mj_current_user_prod_v2');
   };
@@ -102,6 +131,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         assignedTeams,
         activeTeam,
         setActiveTeam,
+        interneeProfile,
+        activeBatch,
         login,
         logout,
         refreshUserData,

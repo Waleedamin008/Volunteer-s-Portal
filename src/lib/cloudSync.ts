@@ -11,6 +11,12 @@ import {
   UserProfile,
   ActivityLog,
   ApplicationStatus,
+  InternshipBatch,
+  InternshipApplication,
+  InterneeProfile,
+  InternshipTask,
+  TaskSubmission,
+  BatchAnnouncement,
 } from '../types';
 
 const STORAGE_KEYS = {
@@ -24,10 +30,29 @@ const STORAGE_KEYS = {
   HISTORY: 'mj_history_prod_v2',
   ACTIVITY: 'mj_activity_prod_v2',
   PASSWORDS: 'mj_passwords_prod_v2',
+  INTERNSHIP_BATCHES: 'mj_internship_batches_v1',
+  INTERNSHIP_APPS: 'mj_internship_apps_v1',
+  INTERNEES: 'mj_internees_v1',
+  INTERNSHIP_TASKS: 'mj_internship_tasks_v1',
+  TASK_SUBMISSIONS: 'mj_task_submissions_v1',
+  BATCH_ANNOUNCEMENTS: 'mj_batch_announcements_v1',
 };
 
 let realtimeSubscription: any = null;
 let activePull: Promise<boolean> | null = null;
+let internshipTablesMissing = false;
+
+function isMissingTableError(error: any): boolean {
+  if (!error) return false;
+  const msg = String(error.message || '').toLowerCase();
+  const code = String(error.code || '');
+  return (
+    code === '42P01' ||
+    code === 'PGRST205' ||
+    msg.includes('does not exist') ||
+    msg.includes('could not find the table')
+  );
+}
 
 export const CloudSyncService = {
   // Test connection to Supabase
@@ -51,6 +76,10 @@ export const CloudSyncService = {
     }
   },
 
+  areInternshipTablesReady(): boolean {
+    return !internshipTablesMissing;
+  },
+
   // Pull all cloud records and update local storage cache
   pullAllFromCloud(): Promise<boolean> {
     if (!activePull) {
@@ -66,13 +95,32 @@ export const CloudSyncService = {
     if (!client) return false;
 
     try {
-      const [teamsRes, configsRes, appsRes, answersRes, usersRes, logsRes] = await Promise.allSettled([
+      const [
+        teamsRes,
+        configsRes,
+        appsRes,
+        answersRes,
+        usersRes,
+        logsRes,
+        batchesRes,
+        internAppsRes,
+        interneesRes,
+        tasksRes,
+        submissionsRes,
+        announcementsRes,
+      ] = await Promise.allSettled([
         client.from('teams').select('*'),
         client.from('form_configs').select('*'),
         client.from('applications').select('*').order('submitted_at', { ascending: false }),
         client.from('application_answers').select('*'),
         client.from('users').select('*'),
         client.from('activity_logs').select('*').order('created_at', { ascending: false }).limit(100),
+        client.from('internship_batches').select('*').order('created_at', { ascending: false }),
+        client.from('internship_applications').select('*').order('submitted_at', { ascending: false }),
+        client.from('internees').select('*').order('created_at', { ascending: false }),
+        client.from('internship_tasks').select('*').order('due_date', { ascending: true }),
+        client.from('task_submissions').select('*'),
+        client.from('batch_announcements').select('*').order('created_at', { ascending: false }),
       ]);
 
       let hasChanges = false;
@@ -216,6 +264,48 @@ export const CloudSyncService = {
           team_name: l.metadata?.team_name || l.team_name,
         }));
         localStorage.setItem(STORAGE_KEYS.ACTIVITY, JSON.stringify(currentLogs));
+        hasChanges = true;
+      }
+
+      // 6. Hydrate Volunteer Internship Program Tables
+      let missingTableDetected = false;
+      const internshipChecks = [
+        batchesRes,
+        internAppsRes,
+        interneesRes,
+        tasksRes,
+        submissionsRes,
+        announcementsRes,
+      ];
+      internshipChecks.forEach((res) => {
+        if (res.status === 'fulfilled' && res.value.error && isMissingTableError(res.value.error)) {
+          missingTableDetected = true;
+        }
+      });
+      internshipTablesMissing = missingTableDetected;
+
+      if (batchesRes.status === 'fulfilled' && !batchesRes.value.error && batchesRes.value.data) {
+        localStorage.setItem(STORAGE_KEYS.INTERNSHIP_BATCHES, JSON.stringify(batchesRes.value.data));
+        hasChanges = true;
+      }
+      if (internAppsRes.status === 'fulfilled' && !internAppsRes.value.error && internAppsRes.value.data) {
+        localStorage.setItem(STORAGE_KEYS.INTERNSHIP_APPS, JSON.stringify(internAppsRes.value.data));
+        hasChanges = true;
+      }
+      if (interneesRes.status === 'fulfilled' && !interneesRes.value.error && interneesRes.value.data) {
+        localStorage.setItem(STORAGE_KEYS.INTERNEES, JSON.stringify(interneesRes.value.data));
+        hasChanges = true;
+      }
+      if (tasksRes.status === 'fulfilled' && !tasksRes.value.error && tasksRes.value.data) {
+        localStorage.setItem(STORAGE_KEYS.INTERNSHIP_TASKS, JSON.stringify(tasksRes.value.data));
+        hasChanges = true;
+      }
+      if (submissionsRes.status === 'fulfilled' && !submissionsRes.value.error && submissionsRes.value.data) {
+        localStorage.setItem(STORAGE_KEYS.TASK_SUBMISSIONS, JSON.stringify(submissionsRes.value.data));
+        hasChanges = true;
+      }
+      if (announcementsRes.status === 'fulfilled' && !announcementsRes.value.error && announcementsRes.value.data) {
+        localStorage.setItem(STORAGE_KEYS.BATCH_ANNOUNCEMENTS, JSON.stringify(announcementsRes.value.data));
         hasChanges = true;
       }
 
@@ -632,6 +722,182 @@ export const CloudSyncService = {
       await client.from('activity_logs').insert(cleanLog);
     } catch (err) {
       console.error('Cloud activity push failed:', err);
+    }
+  },
+
+  // ====================================================================
+  // Volunteer Internship Program Cloud Sync Methods
+  // ====================================================================
+
+  async pushInternshipBatch(batch: InternshipBatch): Promise<{ success: boolean; error?: any }> {
+    const client = getSupabaseClient();
+    if (!client) return { success: true };
+    try {
+      const { error } = await client
+        .from('internship_batches')
+        .upsert(batch, { onConflict: 'id' });
+      if (error) {
+        if (isMissingTableError(error)) internshipTablesMissing = true;
+        console.error('Cloud internship batch upsert error:', error);
+        return { success: false, error };
+      }
+      internshipTablesMissing = false;
+      return { success: true };
+    } catch (err) {
+      console.error('Cloud internship batch push failed:', err);
+      return { success: false, error: err };
+    }
+  },
+
+  async deleteInternshipBatch(id: string): Promise<void> {
+    const client = getSupabaseClient();
+    if (!client) return;
+    try {
+      await client.from('task_submissions').delete().eq('batch_id', id);
+      await client.from('internship_tasks').delete().eq('batch_id', id);
+      await client.from('batch_announcements').delete().eq('batch_id', id);
+      await client.from('internees').delete().eq('batch_id', id);
+      await client.from('internship_applications').delete().eq('batch_id', id);
+      await client.from('internship_batches').delete().eq('id', id);
+    } catch (err) {
+      console.error('Cloud internship batch delete failed:', err);
+    }
+  },
+
+  async pushInternshipApplication(app: InternshipApplication): Promise<{ success: boolean; error?: any }> {
+    const client = getSupabaseClient();
+    if (!client) return { success: true };
+    try {
+      const { error } = await client
+        .from('internship_applications')
+        .upsert(app, { onConflict: 'id' });
+      if (error) {
+        if (isMissingTableError(error)) internshipTablesMissing = true;
+        console.error('Cloud internship application upsert error:', error);
+        return { success: false, error };
+      }
+      return { success: true };
+    } catch (err) {
+      console.error('Cloud internship application push failed:', err);
+      return { success: false, error: err };
+    }
+  },
+
+  async deleteInternshipApplication(id: string): Promise<void> {
+    const client = getSupabaseClient();
+    if (!client) return;
+    try {
+      await client.from('internship_applications').delete().eq('id', id);
+    } catch (err) {
+      console.error('Cloud internship application delete failed:', err);
+    }
+  },
+
+  async pushInternee(internee: InterneeProfile): Promise<{ success: boolean; error?: any }> {
+    const client = getSupabaseClient();
+    if (!client) return { success: true };
+    try {
+      const { error } = await client
+        .from('internees')
+        .upsert(internee, { onConflict: 'id' });
+      if (error) {
+        if (isMissingTableError(error)) internshipTablesMissing = true;
+        console.error('Cloud internee upsert error:', error);
+        return { success: false, error };
+      }
+      return { success: true };
+    } catch (err) {
+      console.error('Cloud internee push failed:', err);
+      return { success: false, error: err };
+    }
+  },
+
+  async deleteInternee(id: string): Promise<void> {
+    const client = getSupabaseClient();
+    if (!client) return;
+    try {
+      await client.from('task_submissions').delete().eq('internee_id', id);
+      await client.from('internees').delete().eq('id', id);
+    } catch (err) {
+      console.error('Cloud internee delete failed:', err);
+    }
+  },
+
+  async pushInternshipTask(task: InternshipTask): Promise<{ success: boolean; error?: any }> {
+    const client = getSupabaseClient();
+    if (!client) return { success: true };
+    try {
+      const { error } = await client
+        .from('internship_tasks')
+        .upsert(task, { onConflict: 'id' });
+      if (error) {
+        if (isMissingTableError(error)) internshipTablesMissing = true;
+        console.error('Cloud internship task upsert error:', error);
+        return { success: false, error };
+      }
+      return { success: true };
+    } catch (err) {
+      console.error('Cloud internship task push failed:', err);
+      return { success: false, error: err };
+    }
+  },
+
+  async deleteInternshipTask(id: string): Promise<void> {
+    const client = getSupabaseClient();
+    if (!client) return;
+    try {
+      await client.from('task_submissions').delete().eq('task_id', id);
+      await client.from('internship_tasks').delete().eq('id', id);
+    } catch (err) {
+      console.error('Cloud internship task delete failed:', err);
+    }
+  },
+
+  async pushTaskSubmission(sub: TaskSubmission): Promise<{ success: boolean; error?: any }> {
+    const client = getSupabaseClient();
+    if (!client) return { success: true };
+    try {
+      const { error } = await client
+        .from('task_submissions')
+        .upsert(sub, { onConflict: 'id' });
+      if (error) {
+        if (isMissingTableError(error)) internshipTablesMissing = true;
+        console.error('Cloud task submission upsert error:', error);
+        return { success: false, error };
+      }
+      return { success: true };
+    } catch (err) {
+      console.error('Cloud task submission push failed:', err);
+      return { success: false, error: err };
+    }
+  },
+
+  async pushBatchAnnouncement(announcement: BatchAnnouncement): Promise<{ success: boolean; error?: any }> {
+    const client = getSupabaseClient();
+    if (!client) return { success: true };
+    try {
+      const { error } = await client
+        .from('batch_announcements')
+        .upsert(announcement, { onConflict: 'id' });
+      if (error) {
+        if (isMissingTableError(error)) internshipTablesMissing = true;
+        console.error('Cloud announcement upsert error:', error);
+        return { success: false, error };
+      }
+      return { success: true };
+    } catch (err) {
+      console.error('Cloud announcement push failed:', err);
+      return { success: false, error: err };
+    }
+  },
+
+  async deleteBatchAnnouncement(id: string): Promise<void> {
+    const client = getSupabaseClient();
+    if (!client) return;
+    try {
+      await client.from('batch_announcements').delete().eq('id', id);
+    } catch (err) {
+      console.error('Cloud announcement delete failed:', err);
     }
   },
 };

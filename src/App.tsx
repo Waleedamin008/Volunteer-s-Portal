@@ -4,11 +4,13 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { ConfirmationProvider } from './context/ConfirmationContext';
 import { AppLayout } from './components/layout/AppLayout';
 import { CloudSyncService } from './lib/cloudSync';
-import { GENERAL_VOLUNTEER_FORM_PATH } from './lib/constants';
+import { GENERAL_VOLUNTEER_FORM_PATH, INTERNSHIP_JOIN_BASE_PATH } from './lib/constants';
+import { UserRole } from './types';
 
 // Public Pages
 import { LoginPage } from './pages/public/LoginPage';
 import { PublicJoinPage } from './pages/public/PublicJoinPage';
+import { PublicInternshipJoinPage } from './pages/public/PublicInternshipJoinPage';
 
 // Admin Pages
 import { AdminDashboard } from './pages/admin/AdminDashboard';
@@ -18,6 +20,9 @@ import { AdminTeamFormPage } from './pages/admin/AdminTeamFormPage';
 import { AdminApplicationsPage } from './pages/admin/AdminApplicationsPage';
 import { AdminLeadersPage } from './pages/admin/AdminLeadersPage';
 import { AdminActivityPage } from './pages/admin/AdminActivityPage';
+import { AdminInternshipsPage } from './pages/admin/AdminInternshipsPage';
+import { AdminInternshipAppsPage } from './pages/admin/AdminInternshipAppsPage';
+import { AdminBatchDetailPage } from './pages/admin/AdminBatchDetailPage';
 
 // Leader Pages
 import { LeaderDashboard } from './pages/leader/LeaderDashboard';
@@ -25,10 +30,17 @@ import { LeaderApplicationsPage } from './pages/leader/LeaderApplicationsPage';
 import { LeaderTeamPage } from './pages/leader/LeaderTeamPage';
 import { LeaderProfilePage } from './pages/leader/LeaderProfilePage';
 
+// Internee Pages
+import { InterneeDashboard } from './pages/internee/InterneeDashboard';
+import { InterneeTasksPage } from './pages/internee/InterneeTasksPage';
+import { InterneeLeaderboardPage } from './pages/internee/InterneeLeaderboardPage';
+import { InterneeAchievementsPage } from './pages/internee/InterneeAchievementsPage';
+import { InterneeProfilePage } from './pages/internee/InterneeProfilePage';
+
 // Route Guard for Authenticated Users
 const ProtectedRoute: React.FC<{
   children: React.ReactNode;
-  allowedRole?: 'admin' | 'team_leader';
+  allowedRole?: UserRole;
 }> = ({ children, allowedRole }) => {
   const { user, isLoading } = useAuth();
 
@@ -47,11 +59,12 @@ const ProtectedRoute: React.FC<{
   }
 
   if (allowedRole && user.role !== allowedRole) {
-    // If leader attempts admin route, redirect to leader dashboard
     if (user.role === 'team_leader') {
       return <Navigate to="/leader/dashboard" replace />;
     }
-    // If admin attempts leader route, redirect to admin dashboard
+    if (user.role === 'internee') {
+      return <Navigate to="/internee/dashboard" replace />;
+    }
     if (user.role === 'admin') {
       return <Navigate to="/admin/dashboard" replace />;
     }
@@ -68,6 +81,7 @@ const RootRedirector: React.FC = () => {
 
   if (!user) return <Navigate to="/login" replace />;
   if (user.role === 'admin') return <Navigate to="/admin/dashboard" replace />;
+  if (user.role === 'internee') return <Navigate to="/internee/dashboard" replace />;
   return <Navigate to="/leader/dashboard" replace />;
 };
 
@@ -90,6 +104,14 @@ export const App: React.FC = () => {
           <Route path="/" element={<RootRedirector />} />
           <Route path={GENERAL_VOLUNTEER_FORM_PATH} element={<PublicJoinPage key="general" />} />
           <Route path="/join/:slug" element={<PublicJoinPage key="team" />} />
+          <Route
+            path={INTERNSHIP_JOIN_BASE_PATH}
+            element={<PublicInternshipJoinPage key="internship-dir" />}
+          />
+          <Route
+            path={`${INTERNSHIP_JOIN_BASE_PATH}/:slug`}
+            element={<PublicInternshipJoinPage key="internship-batch" />}
+          />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/portal" element={<LoginPage />} />
           <Route path="/admin/login" element={<LoginPage />} />
@@ -112,6 +134,9 @@ export const App: React.FC = () => {
             <Route path="applications" element={<AdminApplicationsPage />} />
             <Route path="leaders" element={<AdminLeadersPage />} />
             <Route path="activity" element={<AdminActivityPage />} />
+            <Route path="internships" element={<AdminInternshipsPage />} />
+            <Route path="internships/applications" element={<AdminInternshipAppsPage />} />
+            <Route path="internships/batches/:id" element={<AdminBatchDetailPage />} />
           </Route>
 
           {/* Team Leader Protected Routes */}
@@ -128,6 +153,23 @@ export const App: React.FC = () => {
             <Route path="applications" element={<LeaderApplicationsPage />} />
             <Route path="team" element={<LeaderTeamPage />} />
             <Route path="profile" element={<LeaderProfilePage />} />
+          </Route>
+
+          {/* Internee Protected Routes */}
+          <Route
+            path="/internee"
+            element={
+              <ProtectedRoute allowedRole="internee">
+                <AppLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<Navigate to="/internee/dashboard" replace />} />
+            <Route path="dashboard" element={<InterneeDashboard />} />
+            <Route path="tasks" element={<InterneeTasksPage />} />
+            <Route path="leaderboard" element={<InterneeLeaderboardPage />} />
+            <Route path="achievements" element={<InterneeAchievementsPage />} />
+            <Route path="profile" element={<InterneeProfilePage />} />
           </Route>
 
           {/* Catch-all 404 Route */}

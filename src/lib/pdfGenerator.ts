@@ -1,5 +1,11 @@
 import jsPDF from 'jspdf';
-import { Application, FormConfig, Team } from '../types';
+import {
+  Application,
+  FormConfig,
+  Team,
+  InternshipBatch,
+  InterneeProgressSummary,
+} from '../types';
 
 const loadImage = (src: string): Promise<HTMLImageElement> => {
   return new Promise((resolve, reject) => {
@@ -258,4 +264,220 @@ export const generateApplicantPDF = async (
   // Save the PDF
   const safeName = app.full_name.replace(/[^a-zA-Z0-9]/g, '_');
   doc.save(`${app.reference_number}_${safeName}_Dossier.pdf`);
+};
+
+export const generateInternshipCertificatePDF = async (params: {
+  batch: InternshipBatch;
+  summary: InterneeProgressSummary;
+  totalBatchmates: number;
+  honors?: string[];
+}): Promise<void> => {
+  const { batch, summary, totalBatchmates, honors = [] } = params;
+  const { internee } = summary;
+
+  const doc = new jsPDF({
+    orientation: 'landscape',
+    unit: 'mm',
+    format: 'a4',
+  });
+
+  const w = doc.internal.pageSize.getWidth(); // 297
+  const h = doc.internal.pageSize.getHeight(); // 210
+
+  const NAVY = [0, 24, 48];
+  const GOLD = [208, 168, 96];
+  const DARK_GOLD = [168, 128, 56];
+  const IVORY = [250, 247, 242];
+  const CHARCOAL = [37, 37, 37];
+  const MUTED = [110, 110, 110];
+
+  // Background
+  doc.setFillColor(IVORY[0], IVORY[1], IVORY[2]);
+  doc.rect(0, 0, w, h, 'F');
+
+  // Outer Navy Border
+  doc.setDrawColor(NAVY[0], NAVY[1], NAVY[2]);
+  doc.setLineWidth(3.5);
+  doc.rect(8, 8, w - 16, h - 16);
+
+  // Inner Gold Border
+  doc.setDrawColor(GOLD[0], GOLD[1], GOLD[2]);
+  doc.setLineWidth(1.2);
+  doc.rect(12, 12, w - 24, h - 24);
+
+  // Corner accents
+  doc.setFillColor(NAVY[0], NAVY[1], NAVY[2]);
+  doc.rect(8, 8, 14, 14, 'F');
+  doc.rect(w - 22, 8, 14, 14, 'F');
+  doc.rect(8, h - 22, 14, 14, 'F');
+  doc.rect(w - 22, h - 22, 14, 14, 'F');
+
+  // Top Header Strip
+  doc.setFillColor(NAVY[0], NAVY[1], NAVY[2]);
+  doc.rect(22, 18, w - 44, 24, 'F');
+
+  // Logo inside header
+  try {
+    const logoImg = await loadImage('/Logo Maqam-e-JOUD.jpeg').catch(() => loadImage('/logo.jpeg'));
+    doc.addImage(logoImg, 'JPEG', 28, 20, 20, 20);
+  } catch {
+    doc.setFillColor(GOLD[0], GOLD[1], GOLD[2]);
+    doc.circle(38, 30, 8, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.setTextColor(NAVY[0], NAVY[1], NAVY[2]);
+    doc.text('MJ', 34.5, 32);
+  }
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(17);
+  doc.text('MAQAM-E-JOUD FOUNDATION', w / 2 + 6, 28.5, { align: 'center' });
+
+  doc.setTextColor(GOLD[0], GOLD[1], GOLD[2]);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.text('VOLUNTEER INTERNSHIP PROGRAM  •  OFFICIAL RECORD OF SERVICE & MERIT', w / 2 + 6, 36.5, {
+    align: 'center',
+  });
+
+  // Certificate Title
+  const isTopper = summary.rank <= 3 || honors.length > 0;
+  doc.setFont('times', 'bold');
+  doc.setFontSize(28);
+  doc.setTextColor(NAVY[0], NAVY[1], NAVY[2]);
+  doc.text(
+    isTopper ? 'CERTIFICATE OF EXCELLENCE' : 'CERTIFICATE OF COMPLETION',
+    w / 2,
+    60,
+    { align: 'center' }
+  );
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10.5);
+  doc.setTextColor(DARK_GOLD[0], DARK_GOLD[1], DARK_GOLD[2]);
+  doc.text('THIS OFFICIAL CREDENTIAL IS PROUDLY PRESENTED TO', w / 2, 70, { align: 'center' });
+
+  // Recipient Name
+  doc.setFont('times', 'bolditalic');
+  doc.setFontSize(30);
+  doc.setTextColor(NAVY[0], NAVY[1], NAVY[2]);
+  doc.text(internee.full_name, w / 2, 87, { align: 'center' });
+
+  // Gold Underline below name
+  doc.setDrawColor(GOLD[0], GOLD[1], GOLD[2]);
+  doc.setLineWidth(0.8);
+  doc.line(w / 2 - 68, 91, w / 2 + 68, 91);
+
+  // Track & Institution subtitle
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10.5);
+  doc.setTextColor(CHARCOAL[0], CHARCOAL[1], CHARCOAL[2]);
+  const metaLine = internee.university
+    ? `${internee.track} Track  •  ${internee.university}`
+    : `${internee.track} Track`;
+  doc.text(metaLine, w / 2, 99, { align: 'center' });
+
+  // Body Narrative
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(11);
+  doc.setTextColor(CHARCOAL[0], CHARCOAL[1], CHARCOAL[2]);
+  const startStr = new Date(batch.start_date).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+  const endStr = new Date(batch.end_date).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+  const bodyLines = doc.splitTextToSize(
+    `for successfully completing the "${batch.name}" (${startStr} – ${endStr}) under MAQAM-E-JOUD Foundation, demonstrating dedication to community impact, discipline across assigned milestones, and exemplary humanitarian service.`,
+    210
+  );
+  doc.text(bodyLines, w / 2, 111, { align: 'center', lineHeightFactor: 1.45 });
+
+  // Performance Metrics Box
+  doc.setFillColor(255, 255, 255);
+  doc.setDrawColor(GOLD[0], GOLD[1], GOLD[2]);
+  doc.setLineWidth(0.5);
+  doc.roundedRect(36, 130, w - 72, 24, 3, 3, 'FD');
+
+  const cols = [
+    { label: 'COMPLETION PROGRESS', value: `${summary.progressPercent}%` },
+    { label: 'TOTAL SCORE', value: `${summary.totalScore} pts` },
+    { label: 'TASKS COMPLETED', value: `${summary.tasksCompleted} / ${summary.tasksAssigned}` },
+    { label: 'BATCH RANKING', value: `#${summary.rank} of ${totalBatchmates}` },
+  ];
+
+  const colW = (w - 72) / 4;
+  cols.forEach((col, i) => {
+    const cx = 36 + colW * i + colW / 2;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(MUTED[0], MUTED[1], MUTED[2]);
+    doc.text(col.label, cx, 138, { align: 'center' });
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12.5);
+    doc.setTextColor(NAVY[0], NAVY[1], NAVY[2]);
+    doc.text(col.value, cx, 148, { align: 'center' });
+  });
+
+  // Honors Banner (if Top 3 or Category Achiever)
+  if (isTopper) {
+    const honorLabels: string[] = [];
+    if (summary.rank === 1) honorLabels.push('1st Place — Batch Topper (Gold)');
+    else if (summary.rank === 2) honorLabels.push('2nd Place — Batch Topper (Silver)');
+    else if (summary.rank === 3) honorLabels.push('3rd Place — Batch Topper (Bronze)');
+    honorLabels.push(...honors);
+
+    doc.setFillColor(NAVY[0], NAVY[1], NAVY[2]);
+    doc.roundedRect(48, 159, w - 96, 10, 2, 2, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(GOLD[0], GOLD[1], GOLD[2]);
+    doc.text(`HONORS AWARDED: ${honorLabels.slice(0, 3).join('  •  ')}`, w / 2, 165.5, {
+      align: 'center',
+    });
+  }
+
+  // Signatures & Verification Footer
+  const sigY = 183;
+  doc.setDrawColor(NAVY[0], NAVY[1], NAVY[2]);
+  doc.setLineWidth(0.4);
+  doc.line(36, sigY, 96, sigY);
+  doc.line(w - 96, sigY, w - 36, sigY);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.setTextColor(NAVY[0], NAVY[1], NAVY[2]);
+  doc.text('Foundation Administrator', 66, sigY + 5, { align: 'center' });
+  doc.text(batch.mentor_name || 'Program Coordinator', w - 66, sigY + 5, { align: 'center' });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.5);
+  doc.setTextColor(MUTED[0], MUTED[1], MUTED[2]);
+  doc.text('MAQAM-E-JOUD Foundation', 66, sigY + 9.5, { align: 'center' });
+  doc.text('Volunteer Internship Program', w - 66, sigY + 9.5, { align: 'center' });
+
+  // Verification Code center bottom
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(DARK_GOLD[0], DARK_GOLD[1], DARK_GOLD[2]);
+  const verifyCode = internee.certificate_code || `MJ-CERT-${internee.id.slice(0, 8).toUpperCase()}`;
+  doc.text(`Verification ID: ${verifyCode}`, w / 2, sigY + 5, { align: 'center' });
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7);
+  doc.setTextColor(MUTED[0], MUTED[1], MUTED[2]);
+  doc.text(
+    `Issued ${new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`,
+    w / 2,
+    sigY + 9.5,
+    { align: 'center' }
+  );
+
+  const safeName = internee.full_name.replace(/[^a-zA-Z0-9]/g, '_');
+  doc.save(`${verifyCode}_${safeName}_Certificate.pdf`);
 };

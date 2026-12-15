@@ -21,6 +21,8 @@ export const LoginPage: React.FC = () => {
     if (user) {
       if (user.role === 'admin') {
         navigate('/admin/dashboard', { replace: true });
+      } else if (user.role === 'internee') {
+        navigate('/internee/dashboard', { replace: true });
       } else {
         navigate('/leader/dashboard', { replace: true });
       }
@@ -52,6 +54,8 @@ export const LoginPage: React.FC = () => {
     if (success) {
       if (user.role === 'admin') {
         navigate('/admin/dashboard');
+      } else if (user.role === 'internee') {
+        navigate('/internee/dashboard');
       } else {
         navigate('/leader/dashboard');
       }
@@ -76,7 +80,7 @@ export const LoginPage: React.FC = () => {
             Volunteer Management Portal
           </h2>
           <p className="text-xs text-brand-lightGold mt-1">
-            Sign in to manage teams, recruit volunteers, and track applications
+            Sign in for Volunteer Recruitment &amp; Internship Program Dashboards
           </p>
         </div>
 
@@ -157,7 +161,7 @@ export const LoginPage: React.FC = () => {
               <span>Restricted Access Portal</span>
             </div>
             <p className="text-[11px] text-brand-mutedGray leading-relaxed">
-              This login page is restricted to authorized MAQAM-E-JOUD Foundation administrators and designated team leaders. All access is logged.
+              Restricted to authorized MAQAM-E-JOUD Foundation administrators, team leaders, and inducted internship fellows.
             </p>
           </div>
         </div>
