@@ -9,7 +9,7 @@ import {
   Loader2,
   GraduationCap,
   Calendar,
-  Award,
+  Clock,
   ArrowRight,
   Users,
 } from 'lucide-react';
@@ -32,6 +32,13 @@ export const PublicInternshipJoinPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [copied, setCopied] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!batch?.application_deadline) return;
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [batch?.application_deadline]);
 
   useEffect(() => {
     let isMounted = true;
@@ -215,8 +222,13 @@ export const PublicInternshipJoinPage: React.FC = () => {
     );
   }
 
-  // Closed batch
-  if (batch.status === 'completed' || batch.status === 'archived') {
+  // Closed batch or deadline reached
+  const deadlineMs = batch.application_deadline
+    ? new Date(batch.application_deadline).getTime()
+    : null;
+  const isDeadlinePassed = Boolean(deadlineMs && !Number.isNaN(deadlineMs) && nowMs >= deadlineMs);
+
+  if (batch.status === 'completed' || batch.status === 'archived' || isDeadlinePassed) {
     return (
       <div className="min-h-screen bg-brand-ivoryBg flex items-center justify-center p-4">
         <div className="bg-white p-8 rounded-2xl max-w-md w-full text-center shadow-lg border border-gray-100 space-y-3">
@@ -224,15 +236,17 @@ export const PublicInternshipJoinPage: React.FC = () => {
           <AlertCircle className="w-10 h-10 text-amber-500 mx-auto" />
           <h2 className="text-lg font-bold text-brand-navy">Applications Closed</h2>
           <p className="text-xs text-brand-mutedGray leading-relaxed">
-            Admissions for <strong>{batch.name}</strong> are currently closed. Selected fellows can sign in through the portal to view tasks and rankings.
+            {isDeadlinePassed
+              ? `The application deadline for ${batch.name} has passed and submissions are now closed.`
+              : `Admissions for ${batch.name} are currently closed. Selected fellows can sign in through the portal to view tasks and rankings.`}
           </p>
         </div>
       </div>
     );
   }
 
-  const hasUpdatedTemplate = Boolean(
-    batch.form_fields?.some((f) => f.id === 'f_declarations')
+  const hasCustomOrUpdatedFields = Boolean(
+    batch.form_customized || batch.form_fields?.some((f) => f.id === 'f_declarations')
   );
 
   const formConfig = {
@@ -242,10 +256,21 @@ export const PublicInternshipJoinPage: React.FC = () => {
       batch.description ||
       'Apply to join MAQAM-E-JOUD Foundation 3-Month Volunteer Internship Program.',
     submit_button_text: 'Submit Internship Application',
-    fields: hasUpdatedTemplate
-      ? batch.form_fields!
-      : DEFAULT_INTERNSHIP_FORM_FIELDS,
+    fields:
+      hasCustomOrUpdatedFields && batch.form_fields && batch.form_fields.length > 0
+        ? batch.form_fields
+        : DEFAULT_INTERNSHIP_FORM_FIELDS,
   };
+
+  // Compute remaining countdown parts if deadline is active
+  const remainingMs = deadlineMs && deadlineMs > nowMs ? deadlineMs - nowMs : 0;
+  const totalSec = Math.floor(remainingMs / 1000);
+  const daysLeft = Math.floor(totalSec / 86400);
+  const hoursLeft = Math.floor((totalSec % 86400) / 3600);
+  const minsLeft = Math.floor((totalSec % 3600) / 60);
+  const secsLeft = totalSec % 60;
+  const pad2 = (n: number) => String(n).padStart(2, '0');
+  const isUrgent = remainingMs > 0 && remainingMs < 24 * 3600 * 1000;
 
   return (
     <div className="min-h-screen bg-brand-ivoryBg py-8 px-4 sm:px-6 flex flex-col items-center">
@@ -321,31 +346,62 @@ export const PublicInternshipJoinPage: React.FC = () => {
             </div>
           ) : (
             <>
-              {/* Cohort Highlights Strip */}
-              <div className="mb-6 p-3.5 rounded-2xl bg-brand-warmIvory/50 border border-brand-gold/30 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-brand-navy">
-                <span className="inline-flex items-center gap-1.5 font-semibold">
-                  <Calendar className="w-3.5 h-3.5 text-brand-gold" />
-                  {new Date(batch.start_date).toLocaleDateString('en-US', {
-                    month: 'short',
-                    day: 'numeric',
-                  })}{' '}
-                  –{' '}
-                  {new Date(batch.end_date).toLocaleDateString('en-US', {
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric',
-                  })}
-                </span>
-                <span className="inline-flex items-center gap-1.5 font-medium">
-                  <Award className="w-3.5 h-3.5 text-brand-gold" />
-                  Verified Certificate &amp; Topper Honors
-                </span>
-                {batch.mentor_name && (
-                  <span className="inline-flex items-center gap-1.5 text-brand-mutedGray">
-                    Coordinator: <strong className="text-brand-navy">{batch.mentor_name}</strong>
-                  </span>
-                )}
-              </div>
+              {/* Live Closing Countdown Timer on Top of Form */}
+              {remainingMs > 0 && batch.application_deadline && (
+                <div
+                  className={`mb-6 p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                    isUrgent
+                      ? 'bg-rose-50 border-rose-200 text-rose-950'
+                      : 'bg-brand-navy text-white border-brand-gold/40'
+                  }`}
+                >
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
+                      <Clock
+                        className={`w-3.5 h-3.5 ${
+                          isUrgent ? 'text-rose-600 animate-pulse' : 'text-brand-gold'
+                        }`}
+                      />
+                      <span>Applications Closing Countdown</span>
+                    </div>
+                    <p
+                      className={`text-[11px] ${
+                        isUrgent ? 'text-rose-700' : 'text-brand-lightGold'
+                      }`}
+                    >
+                      Link closes on{' '}
+                      {new Date(batch.application_deadline!).toLocaleString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                        hour: 'numeric',
+                        minute: '2-digit',
+                      })}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 font-mono">
+                    {[
+                      { label: 'D', val: pad2(daysLeft) },
+                      { label: 'H', val: pad2(hoursLeft) },
+                      { label: 'M', val: pad2(minsLeft) },
+                      { label: 'S', val: pad2(secsLeft) },
+                    ].map((unit) => (
+                      <div
+                        key={unit.label}
+                        className={`px-2.5 py-1.5 rounded-lg text-center min-w-[44px] ${
+                          isUrgent
+                            ? 'bg-white border border-rose-200 text-rose-800'
+                            : 'bg-white/10 border border-white/15 text-white'
+                        }`}
+                      >
+                        <span className="text-sm font-bold block leading-none">{unit.val}</span>
+                        <span className="text-[9px] uppercase opacity-75">{unit.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {errorMsg && (
                 <div className="mb-6 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">

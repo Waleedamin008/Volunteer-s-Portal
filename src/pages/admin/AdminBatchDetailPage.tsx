@@ -24,11 +24,14 @@ import {
   Clock,
   Send,
   Pin,
+  Link2,
+  FileEdit,
 } from 'lucide-react';
 import { Header } from '../../components/layout/Header';
 import { InternshipService } from '../../lib/internshipStorage';
 import { StorageService } from '../../lib/storage';
 import { generateInternshipCertificatePDF } from '../../lib/pdfGenerator';
+import { InternshipFormBuilder } from '../../components/internships/InternshipFormBuilder';
 import { useAuth } from '../../context/AuthContext';
 import { useConfirm } from '../../context/ConfirmationContext';
 import {
@@ -46,7 +49,7 @@ import {
   InterneeProfile,
 } from '../../types';
 
-type TabId = 'internees' | 'tasks' | 'reviews' | 'toppers' | 'settings';
+type TabId = 'internees' | 'tasks' | 'reviews' | 'toppers' | 'form' | 'settings';
 
 export const AdminBatchDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -57,6 +60,8 @@ export const AdminBatchDetailPage: React.FC = () => {
   const [, setSyncTick] = useState(0);
   const [activeTab, setActiveTab] = useState<TabId>('internees');
   const [copiedSlug, setCopiedSlug] = useState(false);
+  const [copiedShort, setCopiedShort] = useState(false);
+  const [isShortening, setIsShortening] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [copiedToppers, setCopiedToppers] = useState(false);
 
@@ -168,6 +173,18 @@ export const AdminBatchDetailPage: React.FC = () => {
     navigator.clipboard.writeText(`${window.location.origin}${joinPath}`);
     setCopiedSlug(true);
     setTimeout(() => setCopiedSlug(false), 2000);
+  };
+
+  const handleShortenUrl = async () => {
+    setIsShortening(true);
+    try {
+      const shortUrl = batch.short_url || (await InternshipService.shortenBatchUrl(batch.id));
+      navigator.clipboard.writeText(shortUrl);
+      setCopiedShort(true);
+      setTimeout(() => setCopiedShort(false), 2500);
+    } finally {
+      setIsShortening(false);
+    }
   };
 
   const handleCopyCredentials = (internee: InterneeProfile) => {
@@ -415,6 +432,27 @@ export const AdminBatchDetailPage: React.FC = () => {
               )}
               <span>{copiedSlug ? 'Copied Link' : 'Copy Join Link'}</span>
             </button>
+            <button
+              onClick={handleShortenUrl}
+              disabled={isShortening}
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-brand-warmIvory/70 hover:bg-brand-warmIvory border border-brand-gold/40 text-brand-navy text-xs font-semibold rounded-lg shadow-2xs cursor-pointer disabled:opacity-60"
+              title={batch.short_url ? `Short URL: ${batch.short_url}` : 'Generate & copy short URL for social media'}
+            >
+              {copiedShort ? (
+                <Check className="w-3.5 h-3.5 text-emerald-600" />
+              ) : (
+                <Link2 className="w-3.5 h-3.5 text-brand-gold" />
+              )}
+              <span>
+                {copiedShort
+                  ? 'Short URL Copied!'
+                  : isShortening
+                  ? 'Shortening...'
+                  : batch.short_url
+                  ? 'Copy Short URL'
+                  : 'Shorten URL'}
+              </span>
+            </button>
             <a
               href={joinPath}
               target="_blank"
@@ -447,6 +485,7 @@ export const AdminBatchDetailPage: React.FC = () => {
               icon: ClipboardCheck,
             },
             { id: 'toppers', label: 'Rankings & Toppers', icon: Trophy },
+            { id: 'form', label: 'Form Builder & Timer', icon: FileEdit },
             { id: 'settings', label: 'Notices & Settings', icon: Megaphone },
           ] as { id: TabId; label: string; icon: React.ComponentType<any> }[]
         ).map((tab) => {
@@ -1058,6 +1097,9 @@ export const AdminBatchDetailPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* TAB 4B: FORM BUILDER & TIMER */}
+      {activeTab === 'form' && <InternshipFormBuilder batch={batch} />}
 
       {/* TAB 5: ANNOUNCEMENTS & SETTINGS */}
       {activeTab === 'settings' && (

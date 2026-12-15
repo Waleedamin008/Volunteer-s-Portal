@@ -168,9 +168,12 @@ export interface InternshipBatch {
   id: string;
   name: string;
   slug: string;
+  short_code?: string;
+  short_url?: string;
   description: string;
   start_date: string;
   end_date: string;
+  application_deadline?: string;
   status: InternshipBatchStatus;
   max_seats?: number;
   mentor_id?: string;
@@ -181,6 +184,7 @@ export interface InternshipBatch {
   form_title?: string;
   form_description?: string;
   form_fields?: FormField[];
+  form_customized?: boolean;
   created_at: string;
   updated_at: string;
 }

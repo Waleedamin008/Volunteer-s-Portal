@@ -16,6 +16,7 @@ import {
   X,
   Database,
   Trash2,
+  Link2,
 } from 'lucide-react';
 import { Header } from '../../components/layout/Header';
 import { InternshipService } from '../../lib/internshipStorage';
@@ -33,6 +34,8 @@ export const AdminInternshipsPage: React.FC = () => {
 
   const [, setSyncTick] = useState(0);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+  const [copiedShortId, setCopiedShortId] = useState<string | null>(null);
+  const [shorteningId, setShorteningId] = useState<string | null>(null);
   const [copiedSql, setCopiedSql] = useState(false);
 
   // Create Batch Modal State
@@ -48,6 +51,7 @@ export const AdminInternshipsPage: React.FC = () => {
     return d.toISOString().slice(0, 10);
   });
   const [maxSeats, setMaxSeats] = useState('30');
+  const [applicationDeadline, setApplicationDeadline] = useState('');
   const [mentorId, setMentorId] = useState('');
   const [visibility, setVisibility] = useState<LeaderboardVisibility>('full_names');
   const [minCertPct, setMinCertPct] = useState('70');
@@ -90,6 +94,18 @@ export const AdminInternshipsPage: React.FC = () => {
     setTimeout(() => setCopiedSlug(null), 2200);
   };
 
+  const handleShortenUrl = async (batch: InternshipBatch) => {
+    setShorteningId(batch.id);
+    try {
+      const shortUrl = batch.short_url || (await InternshipService.shortenBatchUrl(batch.id));
+      navigator.clipboard.writeText(shortUrl);
+      setCopiedShortId(batch.id);
+      setTimeout(() => setCopiedShortId(null), 2500);
+    } finally {
+      setShorteningId(null);
+    }
+  };
+
   const handleCopySql = () => {
     navigator.clipboard.writeText(INTERNSHIP_MIGRATION_SQL);
     setCopiedSql(true);
@@ -114,6 +130,9 @@ export const AdminInternshipsPage: React.FC = () => {
           'Hands-on volunteer internship cohort focused on community impact, mentorship, and measurable deliverables.',
         start_date: startDate,
         end_date: endDate,
+        application_deadline: applicationDeadline
+          ? new Date(applicationDeadline).toISOString()
+          : undefined,
         status: 'active',
         max_seats: maxSeats ? Number(maxSeats) : undefined,
         mentor_id: mentorId || undefined,
@@ -336,43 +355,77 @@ export const AdminInternshipsPage: React.FC = () => {
                     </button>
                   </div>
 
-                  {/* Separate Joining Link Bar */}
-                  <div className="p-2.5 rounded-xl bg-brand-warmIvory/40 border border-brand-gold/30 flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-brand-mutedGray block">
-                        Public Internship Joining Link
-                      </span>
-                      <code className="text-xs font-mono text-brand-navy truncate block">
-                        {joinPath}
-                      </code>
+                  {/* Separate Joining Link & URL Shortener Bar */}
+                  <div className="p-2.5 rounded-xl bg-brand-warmIvory/40 border border-brand-gold/30 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-brand-mutedGray block">
+                          Public Internship Joining Link
+                        </span>
+                        <code className="text-xs font-mono text-brand-navy truncate block">
+                          {joinPath}
+                        </code>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          onClick={() => handleCopyJoinLink(batch.slug)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-lg text-[11px] font-semibold text-brand-navy cursor-pointer"
+                        >
+                          {copiedSlug === batch.slug ? (
+                            <>
+                              <Check className="w-3 h-3 text-emerald-600" />
+                              <span className="text-emerald-700">Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3 h-3 text-brand-gold" />
+                              <span>Copy</span>
+                            </>
+                          )}
+                        </button>
+                        <button
+                          onClick={() => handleShortenUrl(batch)}
+                          disabled={shorteningId === batch.id}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-brand-navy hover:bg-brand-darkNavy text-white rounded-lg text-[11px] font-semibold cursor-pointer disabled:opacity-60"
+                          title="Shorten URL & copy for social media"
+                        >
+                          {copiedShortId === batch.id ? (
+                            <>
+                              <Check className="w-3 h-3 text-emerald-400" />
+                              <span>Short Copied!</span>
+                            </>
+                          ) : (
+                            <>
+                              <Link2 className="w-3 h-3 text-brand-gold" />
+                              <span>
+                                {shorteningId === batch.id
+                                  ? 'Shortening...'
+                                  : batch.short_url
+                                  ? 'Copy Short'
+                                  : 'Shorten URL'}
+                              </span>
+                            </>
+                          )}
+                        </button>
+                        <a
+                          href={joinPath}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="p-1.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-lg text-brand-navy"
+                          title="Open joining form"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        onClick={() => handleCopyJoinLink(batch.slug)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-lg text-[11px] font-semibold text-brand-navy cursor-pointer"
-                      >
-                        {copiedSlug === batch.slug ? (
-                          <>
-                            <Check className="w-3 h-3 text-emerald-600" />
-                            <span className="text-emerald-700">Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3 h-3 text-brand-gold" />
-                            <span>Copy</span>
-                          </>
-                        )}
-                      </button>
-                      <a
-                        href={joinPath}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="p-1.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-lg text-brand-navy"
-                        title="Open joining form"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
-                    </div>
+                    {batch.short_url && (
+                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-brand-gold/20 text-[11px]">
+                        <span className="text-brand-mutedGray font-medium">Short URL:</span>
+                        <code className="font-mono font-semibold text-emerald-700 truncate">
+                          {batch.short_url}
+                        </code>
+                      </div>
+                    )}
                   </div>
 
                   {/* Batch Metrics Row */}
@@ -529,6 +582,21 @@ export const AdminInternshipsPage: React.FC = () => {
                     className="w-full text-xs sm:text-sm p-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-brand-gold focus:outline-none"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-brand-navy block mb-1">
+                  Application Closing Timer (Optional)
+                </label>
+                <input
+                  type="datetime-local"
+                  value={applicationDeadline}
+                  onChange={(e) => setApplicationDeadline(e.target.value)}
+                  className="w-full text-xs sm:text-sm p-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-brand-gold focus:outline-none"
+                />
+                <p className="text-[11px] text-brand-mutedGray mt-1">
+                  Shows a live countdown timer on top of the form and closes admissions automatically.
+                </p>
               </div>
 
               <div className="grid grid-cols-2 gap-3">

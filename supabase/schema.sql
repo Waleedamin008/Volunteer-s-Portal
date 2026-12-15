@@ -195,9 +195,12 @@ CREATE TABLE IF NOT EXISTS public.internship_batches (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
     slug TEXT NOT NULL UNIQUE,
+    short_code TEXT,
+    short_url TEXT,
     description TEXT,
     start_date TEXT NOT NULL,
     end_date TEXT NOT NULL,
+    application_deadline TEXT,
     status TEXT NOT NULL DEFAULT 'active',
     max_seats INTEGER,
     mentor_id TEXT,
@@ -208,9 +211,15 @@ CREATE TABLE IF NOT EXISTS public.internship_batches (
     form_title TEXT,
     form_description TEXT,
     form_fields JSONB NOT NULL DEFAULT '[]'::jsonb,
+    form_customized BOOLEAN NOT NULL DEFAULT false,
     created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now()),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now())
 );
+
+ALTER TABLE public.internship_batches ADD COLUMN IF NOT EXISTS short_code TEXT;
+ALTER TABLE public.internship_batches ADD COLUMN IF NOT EXISTS short_url TEXT;
+ALTER TABLE public.internship_batches ADD COLUMN IF NOT EXISTS application_deadline TEXT;
+ALTER TABLE public.internship_batches ADD COLUMN IF NOT EXISTS form_customized BOOLEAN NOT NULL DEFAULT false;
 
 -- 10. Internship Applications Table
 CREATE TABLE IF NOT EXISTS public.internship_applications (

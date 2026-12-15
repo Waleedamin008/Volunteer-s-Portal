@@ -84,7 +84,63 @@ export const InternshipService = {
   getBatchBySlug(slug: string): InternshipBatch | undefined {
     if (!slug) return undefined;
     const norm = slug.toLowerCase().trim();
-    return this.getBatches().find((b) => b.slug.toLowerCase() === norm);
+    return this.getBatches().find(
+      (b) =>
+        b.slug.toLowerCase() === norm ||
+        (b.short_code && b.short_code.toLowerCase() === norm)
+    );
+  },
+
+  isBatchOpenForApplications(batch: InternshipBatch): boolean {
+    if (batch.status === 'completed' || batch.status === 'archived') {
+      return false;
+    }
+    if (batch.application_deadline) {
+      const deadlineMs = new Date(batch.application_deadline).getTime();
+      if (!Number.isNaN(deadlineMs) && Date.now() >= deadlineMs) {
+        return false;
+      }
+    }
+    return true;
+  },
+
+  async shortenBatchUrl(batchId: string): Promise<string> {
+    const batch = this.getBatchById(batchId);
+    if (!batch) throw new Error('Batch not found.');
+
+    const fullUrl = `${window.location.origin}/internship/join/${batch.slug}`;
+    const shortCode =
+      batch.short_code ||
+      `${batch.slug.replace(/[^a-z0-9]/gi, '').slice(0, 3).toLowerCase() || 'mj'}${Math.random()
+        .toString(36)
+        .slice(2, 5)}`;
+
+    // Try public TinyURL shortener first; seamlessly fall back to built-in /i/:shortCode
+    let resolvedShortUrl = `${window.location.origin}/i/${shortCode}`;
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 4000);
+      const res = await fetch(
+        `https://tinyurl.com/api-create.php?url=${encodeURIComponent(fullUrl)}`,
+        { signal: controller.signal }
+      );
+      clearTimeout(timeout);
+      if (res.ok) {
+        const text = (await res.text()).trim();
+        if (text.startsWith('http://') || text.startsWith('https://')) {
+          resolvedShortUrl = text;
+        }
+      }
+    } catch {
+      // Fallback to built-in short route /i/:shortCode
+    }
+
+    await this.updateBatch(batch.id, {
+      short_code: shortCode,
+      short_url: resolvedShortUrl,
+    });
+
+    return resolvedShortUrl;
   },
 
   async createBatch(data: {
@@ -93,6 +149,7 @@ export const InternshipService = {
     description: string;
     start_date: string;
     end_date: string;
+    application_deadline?: string;
     status?: InternshipBatch['status'];
     max_seats?: number;
     mentor_id?: string;
@@ -113,14 +170,19 @@ export const InternshipService = {
 
     const mentor = data.mentor_id ? StorageService.getUserById(data.mentor_id) : undefined;
     const now = new Date().toISOString();
+    const shortCode = `${cleanSlug.replace(/[^a-z0-9]/g, '').slice(0, 3) || 'mj'}${Math.random()
+      .toString(36)
+      .slice(2, 5)}`;
 
     const newBatch: InternshipBatch = {
       id: generateUUID(),
       name: data.name.trim(),
       slug: cleanSlug,
+      short_code: shortCode,
       description: data.description.trim(),
       start_date: data.start_date,
       end_date: data.end_date,
+      application_deadline: data.application_deadline || undefined,
       status: data.status || 'active',
       max_seats: data.max_seats || undefined,
       mentor_id: mentor?.id,
@@ -128,10 +190,11 @@ export const InternshipService = {
       leaderboard_visibility: data.leaderboard_visibility || 'full_names',
       min_certificate_progress: data.min_certificate_progress ?? 70,
       toppers_locked: false,
-      form_title: `${data.name.trim()} — Internship Application`,
+      form_title: `${data.name.trim()} — 3-Month Digital Volunteer Internship`,
       form_description:
-        'Apply to join the MAQAM-E-JOUD Foundation Volunteer Internship Program. Selected candidates receive dedicated dashboard credentials, mentorship, and verified certificates.',
+        'Apply to join the MAQAM-E-JOUD Foundation 3-Month Volunteer Internship Program. Selected candidates receive dedicated dashboard credentials, mentorship, and verified certificates.',
       form_fields: DEFAULT_INTERNSHIP_FORM_FIELDS.map((f) => ({ ...f })),
+      form_customized: false,
       created_at: now,
       updated_at: now,
     };
@@ -300,7 +363,7 @@ export const InternshipService = {
     if (!batch) {
       throw new Error('Internship batch link is invalid or no longer exists.');
     }
-    if (batch.status === 'completed' || batch.status === 'archived') {
+    if (!this.isBatchOpenForApplications(batch)) {
       throw new Error(`Applications for ${batch.name} are closed.`);
     }
 

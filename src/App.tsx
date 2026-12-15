@@ -112,6 +112,10 @@ export const App: React.FC = () => {
             path={`${INTERNSHIP_JOIN_BASE_PATH}/:slug`}
             element={<PublicInternshipJoinPage key="internship-batch" />}
           />
+          <Route
+            path="/i/:slug"
+            element={<PublicInternshipJoinPage key="internship-short" />}
+          />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/portal" element={<LoginPage />} />
           <Route path="/admin/login" element={<LoginPage />} />
