@@ -51,7 +51,7 @@ export const InterneeProfilePage: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div className="p-3 rounded-xl bg-gray-50">
               <span className="text-[10px] uppercase text-brand-mutedGray block">Cohort Batch</span>
               <span className="font-bold text-brand-navy flex items-center gap-1 mt-0.5">

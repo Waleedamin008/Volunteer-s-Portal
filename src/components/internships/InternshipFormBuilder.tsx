@@ -344,7 +344,7 @@ export const InternshipFormBuilder: React.FC<InternshipFormBuilderProps> = ({ ba
               {fields.map((f, idx) => (
                 <div
                   key={f.id}
-                  className="p-3 rounded-xl border border-gray-200 hover:border-brand-gold/50 bg-gray-50/50 flex items-center justify-between gap-3"
+                  className="p-3 rounded-xl border border-gray-200 hover:border-brand-gold/50 bg-gray-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
@@ -362,10 +362,10 @@ export const InternshipFormBuilder: React.FC<InternshipFormBuilderProps> = ({ ba
                         </span>
                       )}
                     </div>
-                    <p className="text-xs font-bold text-brand-navy truncate">{f.label}</p>
+                    <p className="text-xs font-bold text-brand-navy break-words">{f.label}</p>
                   </div>
 
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center justify-end gap-1 shrink-0 pt-1 sm:pt-0 border-t sm:border-t-0 border-gray-200/70">
                     <button
                       type="button"
                       onClick={() => handleToggleRequired(f.id)}

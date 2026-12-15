@@ -105,7 +105,7 @@ export const InterneeAchievementsPage: React.FC = () => {
               honors: myHonors,
             })
           }
-          className={`inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-bold shrink-0 transition-colors ${
+          className={`w-full md:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-bold shrink-0 transition-colors ${
             canDownloadCert
               ? 'bg-brand-gold hover:bg-brand-lightGold text-brand-navy cursor-pointer shadow-sm'
               : 'bg-white/10 text-gray-400 cursor-not-allowed border border-white/10'

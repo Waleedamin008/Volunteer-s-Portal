@@ -126,7 +126,7 @@ export const InterneeDashboard: React.FC = () => {
             <p className="text-xs text-gray-300 max-w-2xl">{activeBatch.description}</p>
           </div>
 
-          <div className="flex items-center gap-4 bg-white/10 border border-white/15 rounded-xl px-4 py-3 shrink-0">
+          <div className="w-full md:w-auto flex items-center justify-around md:justify-start gap-4 bg-white/10 border border-white/15 rounded-xl px-4 py-3 shrink-0">
             <div>
               <span className="text-[10px] uppercase tracking-wider text-brand-lightGold block">
                 Your Live Rank

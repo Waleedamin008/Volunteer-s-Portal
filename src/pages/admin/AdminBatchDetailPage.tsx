@@ -473,8 +473,8 @@ export const AdminBatchDetailPage: React.FC = () => {
         }
       />
 
-      {/* Navigation Tabs */}
-      <div className="bg-white p-1.5 rounded-xl border border-gray-200 shadow-2xs flex flex-wrap gap-1">
+      {/* Navigation Tabs (Horizontally scrollable on mobile) */}
+      <div className="bg-white p-1.5 rounded-xl border border-gray-200 shadow-2xs flex overflow-x-auto gap-1">
         {(
           [
             { id: 'internees', label: `Internees (${internees.length})`, icon: Users },
@@ -494,7 +494,7 @@ export const AdminBatchDetailPage: React.FC = () => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 active
                   ? 'bg-brand-navy text-white shadow-xs'
                   : 'text-brand-mutedGray hover:text-brand-navy hover:bg-gray-50'
@@ -539,8 +539,132 @@ export const AdminBatchDetailPage: React.FC = () => {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs sm:text-sm">
+            <>
+              {/* Mobile Cards View (< sm screens) */}
+              <div className="sm:hidden divide-y divide-gray-100">
+                {internees.map((internee) => {
+                  const summary = summaryByInterneeId.get(internee.id);
+                  const pct = summary?.progressPercent ?? 0;
+                  const rank = summary?.rank ?? '—';
+                  return (
+                    <div key={internee.id} className="p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="w-8 h-8 rounded-full bg-brand-warmIvory border border-brand-gold/40 text-brand-navy font-bold text-xs flex items-center justify-center shrink-0">
+                            #{rank}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-bold text-brand-navy text-sm truncate">
+                              {internee.full_name}
+                            </p>
+                            <p className="text-xs text-brand-mutedGray truncate">
+                              {internee.email}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() =>
+                            InternshipService.updateInternee(internee.id, {
+                              certificate_unlocked: !internee.certificate_unlocked,
+                            })
+                          }
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold border shrink-0 cursor-pointer ${
+                            internee.certificate_unlocked
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-gray-50 text-gray-600 border-gray-200'
+                          }`}
+                        >
+                          {internee.certificate_unlocked ? (
+                            <>
+                              <Unlock className="w-3 h-3" />
+                              <span>Unlocked</span>
+                            </>
+                          ) : (
+                            <>
+                              <Lock className="w-3 h-3" />
+                              <span>Locked</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      <div className="space-y-2">
+                        <select
+                          value={internee.track}
+                          onChange={(e) =>
+                            InternshipService.updateInternee(internee.id, {
+                              track: e.target.value,
+                            })
+                          }
+                          className="w-full text-xs p-2 rounded-lg border border-gray-200 bg-gray-50 text-brand-navy font-medium"
+                        >
+                          {INTERNSHIP_TRACKS.map((tr) => (
+                            <option key={tr} value={tr}>
+                              {tr}
+                            </option>
+                          ))}
+                        </select>
+
+                        <div className="bg-gray-50 p-2.5 rounded-lg space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-bold text-emerald-700">{pct}% Progress</span>
+                            <span className="font-bold text-brand-navy">
+                              {summary?.totalScore ?? 0} pts ({summary?.tasksCompleted ?? 0}/
+                              {summary?.tasksAssigned ?? 0})
+                            </span>
+                          </div>
+                          <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-emerald-600 rounded-full"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => handleCopyCredentials(internee)}
+                          className="flex-1 py-2 px-3 text-xs font-semibold bg-white hover:bg-brand-warmIvory/60 border border-gray-200 rounded-lg text-brand-navy flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          {copiedId === internee.id ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 text-emerald-600" />
+                              <span className="text-emerald-700">Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3.5 h-3.5 text-brand-gold" />
+                              <span>Copy Credentials</span>
+                            </>
+                          )}
+                        </button>
+                        <button
+                          onClick={() => {
+                            setPwInternee(internee);
+                            setPwValue(InternshipService.generateTempPassword(internee.full_name));
+                          }}
+                          className="p-2 text-brand-navy bg-brand-warmIvory/60 border border-brand-gold/40 rounded-lg cursor-pointer shrink-0"
+                          title="Reset password"
+                        >
+                          <KeyRound className="w-4 h-4 text-brand-gold" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteInternee(internee)}
+                          className="p-2 text-rose-500 bg-rose-50 border border-rose-200 rounded-lg cursor-pointer shrink-0"
+                          title="Remove internee"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table View (>= sm screens) */}
+              <div className="hidden sm:block overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
                   <tr className="bg-brand-navy text-white text-[11px] font-semibold uppercase tracking-wider">
                     <th className="py-3 px-4">Rank &amp; Internee</th>
@@ -678,8 +802,9 @@ export const AdminBatchDetailPage: React.FC = () => {
                     );
                   })}
                 </tbody>
-              </table>
-            </div>
+                </table>
+              </div>
+            </>
           )}
         </div>
       )}
@@ -1037,7 +1162,56 @@ export const AdminBatchDetailPage: React.FC = () => {
 
           {/* Full Standings + PDF Certificate Download */}
           <div className="bg-white rounded-xl border border-gray-200 shadow-2xs overflow-hidden">
-            <div className="overflow-x-auto">
+            {/* Mobile Standings Cards (< sm screens) */}
+            <div className="sm:hidden divide-y divide-gray-100">
+              {leaderboard.map((row) => {
+                const honors = categoryAchievers
+                  .filter((a) => a.winner.internee.id === row.internee.id)
+                  .map((a) => a.awardTitle);
+                return (
+                  <div key={row.internee.id} className="p-4 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="w-7 h-7 rounded-full bg-brand-navy text-brand-gold text-xs font-bold flex items-center justify-center shrink-0">
+                          #{row.rank}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-bold text-brand-navy text-sm truncate">
+                            {row.internee.full_name}
+                          </p>
+                          <p className="text-[11px] text-brand-mutedGray truncate">
+                            {row.internee.track}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="text-xs font-bold text-brand-navy">{row.totalScore} pts</p>
+                        <p className="text-[11px] font-semibold text-emerald-700">
+                          {row.progressPercent}%
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() =>
+                        generateInternshipCertificatePDF({
+                          batch,
+                          summary: row,
+                          totalBatchmates: leaderboard.length,
+                          honors,
+                        })
+                      }
+                      className="w-full py-2 px-3 text-xs font-semibold bg-brand-warmIvory/60 hover:bg-brand-warmIvory border border-brand-gold/40 text-brand-navy rounded-lg flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5 text-brand-gold" />
+                      <span>Download Certificate PDF</span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Standings Table (>= sm screens) */}
+            <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
                   <tr className="bg-brand-navy text-white text-[11px] font-semibold uppercase">

@@ -99,8 +99,8 @@ export const InterneeTasksPage: React.FC = () => {
         subtitle={`${activeBatch.name} • Complete tasks on time to maximize your progress score & ranking`}
       />
 
-      {/* Filter Bar */}
-      <div className="bg-white p-2 rounded-xl border border-gray-200 shadow-2xs flex flex-wrap gap-1.5">
+      {/* Filter Bar (Horizontally scrollable on mobile) */}
+      <div className="bg-white p-2 rounded-xl border border-gray-200 shadow-2xs flex overflow-x-auto gap-1.5">
         {(
           [
             { id: 'all', label: `All Tasks (${tasks.length})` },
@@ -113,7 +113,7 @@ export const InterneeTasksPage: React.FC = () => {
           <button
             key={tab.id}
             onClick={() => setFilter(tab.id)}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
               filter === tab.id
                 ? 'bg-brand-navy text-white'
                 : 'text-brand-mutedGray hover:bg-gray-100 hover:text-brand-navy'
@@ -228,7 +228,7 @@ export const InterneeTasksPage: React.FC = () => {
                   {task.requires_submission && status !== 'graded' && (
                     <button
                       onClick={() => openSubmitModal(task)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand-navy hover:bg-brand-darkNavy text-white text-xs font-semibold rounded-lg shadow-2xs cursor-pointer"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 bg-brand-navy hover:bg-brand-darkNavy text-white text-xs font-semibold rounded-lg shadow-2xs cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5 text-brand-gold" />
                       <span>

@@ -181,7 +181,7 @@ export const PublicInternshipJoinPage: React.FC = () => {
                     </div>
                     <button
                       onClick={() => navigate(`${INTERNSHIP_JOIN_BASE_PATH}/${b.slug}`)}
-                      className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-brand-navy hover:bg-brand-darkNavy text-white text-xs font-bold shadow-sm transition-colors cursor-pointer shrink-0"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-brand-navy hover:bg-brand-darkNavy text-white text-xs font-bold shadow-sm transition-colors cursor-pointer shrink-0"
                     >
                       <span>Apply for This Batch</span>
                       <ArrowRight className="w-4 h-4 text-brand-gold" />
@@ -273,11 +273,11 @@ export const PublicInternshipJoinPage: React.FC = () => {
   const isUrgent = remainingMs > 0 && remainingMs < 24 * 3600 * 1000;
 
   return (
-    <div className="min-h-screen bg-brand-ivoryBg py-8 px-4 sm:px-6 flex flex-col items-center">
-      <div className="w-full max-w-2xl bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden">
+    <div className="min-h-screen bg-brand-ivoryBg py-4 sm:py-8 px-3 sm:px-6 flex flex-col items-center">
+      <div className="w-full max-w-2xl bg-white rounded-2xl sm:rounded-3xl shadow-xl border border-gray-100 overflow-hidden">
         <div className="h-2 bg-gradient-to-r from-brand-gold via-brand-lightGold to-brand-gold" />
 
-        <div className="p-6 sm:p-10">
+        <div className="p-4 sm:p-10">
           {submittedRef ? (
             <div className="text-center py-6 space-y-6 animate-in fade-in zoom-in-95">
               <div className="w-16 h-16 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto shadow-sm">
@@ -380,7 +380,7 @@ export const PublicInternshipJoinPage: React.FC = () => {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-1.5 font-mono">
+                  <div className="grid grid-cols-4 sm:flex items-center gap-1.5 font-mono w-full sm:w-auto">
                     {[
                       { label: 'D', val: pad2(daysLeft) },
                       { label: 'H', val: pad2(hoursLeft) },
@@ -389,7 +389,7 @@ export const PublicInternshipJoinPage: React.FC = () => {
                     ].map((unit) => (
                       <div
                         key={unit.label}
-                        className={`px-2.5 py-1.5 rounded-lg text-center min-w-[44px] ${
+                        className={`px-2 sm:px-2.5 py-1.5 rounded-lg text-center sm:min-w-[44px] ${
                           isUrgent
                             ? 'bg-white border border-rose-200 text-rose-800'
                             : 'bg-white/10 border border-white/15 text-white'

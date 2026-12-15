@@ -225,11 +225,11 @@ export const AdminInternshipAppsPage: React.FC = () => {
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
           <select
             value={batchFilter}
             onChange={(e) => setBatchFilter(e.target.value)}
-            className="px-3 py-2 text-xs font-medium bg-gray-50 border border-gray-200 rounded-lg text-brand-navy focus:outline-none focus:ring-2 focus:ring-brand-gold/50"
+            className="w-full sm:w-auto px-3 py-2 text-xs font-medium bg-gray-50 border border-gray-200 rounded-lg text-brand-navy focus:outline-none focus:ring-2 focus:ring-brand-gold/50"
           >
             <option value="all">All Batches</option>
             {batches.map((b) => (
@@ -242,7 +242,7 @@ export const AdminInternshipAppsPage: React.FC = () => {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as any)}
-            className="px-3 py-2 text-xs font-medium bg-gray-50 border border-gray-200 rounded-lg text-brand-navy focus:outline-none focus:ring-2 focus:ring-brand-gold/50"
+            className="w-full sm:w-auto px-3 py-2 text-xs font-medium bg-gray-50 border border-gray-200 rounded-lg text-brand-navy focus:outline-none focus:ring-2 focus:ring-brand-gold/50"
           >
             <option value="all">All Statuses</option>
             {Object.entries(INTERNSHIP_APP_STATUS_META).map(([key, meta]) => (
@@ -265,8 +265,80 @@ export const AdminInternshipAppsPage: React.FC = () => {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs sm:text-sm">
+          <>
+            {/* Mobile Cards View (< sm screens) */}
+            <div className="sm:hidden divide-y divide-gray-100">
+              {applications.map((app) => {
+                const meta =
+                  INTERNSHIP_APP_STATUS_META[app.status] || INTERNSHIP_APP_STATUS_META.new;
+                return (
+                  <div key={app.id} className="p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-mono text-brand-gold font-bold block">
+                          {app.reference_number}
+                        </span>
+                        <p className="font-bold text-brand-navy text-sm truncate">
+                          {app.full_name}
+                        </p>
+                        <p className="text-xs text-brand-mutedGray truncate">{app.email}</p>
+                        <p className="text-[11px] text-brand-mutedGray">{app.phone}</p>
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 ${meta.bg} ${meta.text} ${meta.border}`}
+                      >
+                        {meta.label}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="bg-gray-50 p-2 rounded-lg">
+                        <span className="text-[10px] text-brand-mutedGray block">Track</span>
+                        <span className="font-medium text-brand-navy truncate block">
+                          {app.preferred_track}
+                        </span>
+                      </div>
+                      <div className="bg-gray-50 p-2 rounded-lg">
+                        <span className="text-[10px] text-brand-mutedGray block">City / Uni</span>
+                        <span className="font-medium text-brand-navy truncate block">
+                          {app.city || app.university || '—'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        onClick={() => openDetailModal(app)}
+                        className="flex-1 py-2 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-brand-navy text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5 text-brand-gold" />
+                        <span>View</span>
+                      </button>
+                      {app.status !== 'approved' && (
+                        <button
+                          onClick={() => openApproveModal(app)}
+                          className="flex-1 py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <UserPlus className="w-3.5 h-3.5" />
+                          <span>Approve</span>
+                        </button>
+                      )}
+                      <button
+                        onClick={() => handleDelete(app)}
+                        className="p-2 text-rose-500 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg cursor-pointer shrink-0"
+                        title="Delete application"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table View (>= sm screens) */}
+            <div className="hidden sm:block overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs sm:text-sm">
               <thead>
                 <tr className="bg-brand-navy text-white text-[11px] font-semibold uppercase tracking-wider">
                   <th className="py-3 px-4">Candidate</th>
@@ -343,7 +415,8 @@ export const AdminInternshipAppsPage: React.FC = () => {
                 })}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </div>
 

@@ -193,19 +193,19 @@ export const AdminInternshipsPage: React.FC = () => {
         title="Volunteer Internship Program"
         subtitle="Manage internship cohorts, separate joining links, tasks, live rankings & batch toppers"
         actionButton={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => navigate('/admin/internships/applications')}
-              className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-gray-50 border border-gray-200 text-brand-navy text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-gray-50 border border-gray-200 text-brand-navy text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
             >
-              <ClipboardList className="w-3.5 h-3.5 text-brand-gold" />
+              <ClipboardList className="w-3.5 h-3.5 text-brand-gold shrink-0" />
               <span>Applicants ({pendingApplicantsTotal})</span>
             </button>
             <button
               onClick={() => setIsCreateOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand-navy hover:bg-brand-darkNavy text-white text-xs font-semibold rounded-lg shadow-sm transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand-navy hover:bg-brand-darkNavy text-white text-xs font-semibold rounded-lg shadow-sm transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Plus className="w-4 h-4 text-brand-gold" />
+              <Plus className="w-4 h-4 text-brand-gold shrink-0" />
               <span>New Batch</span>
             </button>
           </div>
@@ -356,8 +356,8 @@ export const AdminInternshipsPage: React.FC = () => {
                   </div>
 
                   {/* Separate Joining Link & URL Shortener Bar */}
-                  <div className="p-2.5 rounded-xl bg-brand-warmIvory/40 border border-brand-gold/30 space-y-2">
-                    <div className="flex items-center justify-between gap-2">
+                  <div className="p-2.5 sm:p-3 rounded-xl bg-brand-warmIvory/40 border border-brand-gold/30 space-y-2">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div className="min-w-0">
                         <span className="text-[10px] font-bold uppercase tracking-wider text-brand-mutedGray block">
                           Public Internship Joining Link
@@ -366,10 +366,10 @@ export const AdminInternshipsPage: React.FC = () => {
                           {joinPath}
                         </code>
                       </div>
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                         <button
                           onClick={() => handleCopyJoinLink(batch.slug)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-lg text-[11px] font-semibold text-brand-navy cursor-pointer"
+                          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1 px-2.5 py-1.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-lg text-[11px] font-semibold text-brand-navy cursor-pointer whitespace-nowrap"
                         >
                           {copiedSlug === batch.slug ? (
                             <>
@@ -386,7 +386,7 @@ export const AdminInternshipsPage: React.FC = () => {
                         <button
                           onClick={() => handleShortenUrl(batch)}
                           disabled={shorteningId === batch.id}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-brand-navy hover:bg-brand-darkNavy text-white rounded-lg text-[11px] font-semibold cursor-pointer disabled:opacity-60"
+                          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1 px-2.5 py-1.5 bg-brand-navy hover:bg-brand-darkNavy text-white rounded-lg text-[11px] font-semibold cursor-pointer disabled:opacity-60 whitespace-nowrap"
                           title="Shorten URL & copy for social media"
                         >
                           {copiedShortId === batch.id ? (
@@ -411,7 +411,7 @@ export const AdminInternshipsPage: React.FC = () => {
                           href={joinPath}
                           target="_blank"
                           rel="noreferrer"
-                          className="p-1.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-lg text-brand-navy"
+                          className="p-1.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-lg text-brand-navy shrink-0"
                           title="Open joining form"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
@@ -420,7 +420,7 @@ export const AdminInternshipsPage: React.FC = () => {
                     </div>
                     {batch.short_url && (
                       <div className="flex items-center justify-between gap-2 pt-1 border-t border-brand-gold/20 text-[11px]">
-                        <span className="text-brand-mutedGray font-medium">Short URL:</span>
+                        <span className="text-brand-mutedGray font-medium shrink-0">Short URL:</span>
                         <code className="font-mono font-semibold text-emerald-700 truncate">
                           {batch.short_url}
                         </code>
@@ -429,7 +429,7 @@ export const AdminInternshipsPage: React.FC = () => {
                   </div>
 
                   {/* Batch Metrics Row */}
-                  <div className="grid grid-cols-4 gap-2 text-center">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
                     <div className="bg-gray-50 rounded-lg p-2">
                       <span className="text-[10px] text-brand-mutedGray block">Internees</span>
                       <span className="text-sm font-bold text-brand-navy">
@@ -557,7 +557,7 @@ export const AdminInternshipsPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-brand-navy block mb-1">
                     Start Date <span className="text-rose-500">*</span>
@@ -599,7 +599,7 @@ export const AdminInternshipsPage: React.FC = () => {
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-brand-navy block mb-1">
                     Max Seats (Optional)
@@ -627,7 +627,7 @@ export const AdminInternshipsPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-brand-navy block mb-1">
                     Batch Mentor / Coordinator

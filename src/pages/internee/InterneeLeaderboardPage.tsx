@@ -62,11 +62,11 @@ export const InterneeLeaderboardPage: React.FC = () => {
         subtitle={`${activeBatch.name} • Live standings updated automatically as tasks are graded`}
       />
 
-      {/* Category Filter Tabs */}
-      <div className="bg-white p-2 rounded-xl border border-gray-200 shadow-2xs flex flex-wrap gap-1.5">
+      {/* Category Filter Tabs (Horizontally scrollable on mobile) */}
+      <div className="bg-white p-2 rounded-xl border border-gray-200 shadow-2xs flex overflow-x-auto gap-1.5">
         <button
           onClick={() => setCategoryFilter('all')}
-          className={`px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer ${
+          className={`px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
             categoryFilter === 'all'
               ? 'bg-brand-navy text-white'
               : 'text-brand-mutedGray hover:bg-gray-100 hover:text-brand-navy'
@@ -78,7 +78,7 @@ export const InterneeLeaderboardPage: React.FC = () => {
           <button
             key={cat}
             onClick={() => setCategoryFilter(cat)}
-            className={`px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer ${
+            className={`px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
               categoryFilter === cat
                 ? 'bg-brand-navy text-white'
                 : 'text-brand-mutedGray hover:bg-gray-100 hover:text-brand-navy'
@@ -151,7 +151,83 @@ export const InterneeLeaderboardPage: React.FC = () => {
           </span>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Batchmates Cards (< sm screens) */}
+        <div className="sm:hidden divide-y divide-gray-100">
+          {filtered.map((row) => {
+            const isSelf = row.internee.id === interneeProfile.id;
+            const catData =
+              categoryFilter !== 'all' ? row.categoryScores[categoryFilter] : null;
+            return (
+              <div
+                key={row.internee.id}
+                className={`p-4 space-y-2.5 ${isSelf ? 'bg-brand-warmIvory/50' : ''}`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={`w-8 h-8 rounded-full font-bold text-xs flex items-center justify-center shrink-0 ${
+                        row.rank === 1
+                          ? 'bg-amber-400 text-brand-navy'
+                          : row.rank === 2
+                          ? 'bg-slate-300 text-brand-navy'
+                          : row.rank === 3
+                          ? 'bg-orange-300 text-brand-navy'
+                          : 'bg-brand-navy text-white'
+                      }`}
+                    >
+                      #{row.rank}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="font-bold text-brand-navy text-sm truncate">
+                        {maskName(row.internee.full_name, row.rank, isSelf)}{' '}
+                        {isSelf && (
+                          <span className="ml-1 px-1.5 py-0.5 rounded bg-brand-gold text-brand-navy text-[10px] font-bold">
+                            YOU
+                          </span>
+                        )}
+                      </p>
+                      <p className="text-[11px] text-brand-mutedGray truncate">
+                        {row.internee.track}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="text-sm font-bold text-brand-navy">
+                      {catData ? `${catData.earned} pts` : `${row.totalScore} pts`}
+                    </p>
+                    <p className="text-[11px] font-semibold text-emerald-700">
+                      {row.progressPercent}%
+                    </p>
+                  </div>
+                </div>
+
+                <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-emerald-600 rounded-full"
+                    style={{ width: `${row.progressPercent}%` }}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] text-brand-mutedGray">
+                  <span>
+                    Tasks:{' '}
+                    <strong className="text-brand-navy">
+                      {catData
+                        ? `${catData.completed}/${catData.total}`
+                        : `${row.tasksCompleted}/${row.tasksAssigned}`}
+                    </strong>
+                  </span>
+                  <span>
+                    On-Time: <strong className="text-brand-navy">{row.onTimeRate}%</strong>
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Desktop Leaderboard Table (>= sm screens) */}
+        <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
               <tr className="bg-brand-navy text-white text-[11px] font-semibold uppercase tracking-wider">
