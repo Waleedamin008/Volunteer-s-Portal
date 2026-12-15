@@ -18,6 +18,12 @@ import {
   MapPin,
   ExternalLink,
   Calendar,
+  User,
+  GraduationCap,
+  Briefcase,
+  Heart,
+  FileText,
+  MessageSquare,
 } from 'lucide-react';
 import { Header } from '../../components/layout/Header';
 import { InternshipService } from '../../lib/internshipStorage';
@@ -43,6 +49,7 @@ export const AdminInternshipAppsPage: React.FC = () => {
 
   // View Details Modal
   const [detailApp, setDetailApp] = useState<InternshipApplication | null>(null);
+  const [detailTab, setDetailTab] = useState<'profile' | 'notes'>('profile');
   const [reviewerNotes, setReviewerNotes] = useState('');
 
   // Approve & Induct Modal
@@ -79,6 +86,7 @@ export const AdminInternshipAppsPage: React.FC = () => {
 
   const openDetailModal = (app: InternshipApplication) => {
     setDetailApp(app);
+    setDetailTab('profile');
     setReviewerNotes(app.reviewer_notes || '');
   };
 
@@ -490,277 +498,361 @@ export const AdminInternshipAppsPage: React.FC = () => {
         )}
       </div>
 
-      {/* Enhanced Candidate Profile View Modal */}
+      {/* Application Detail Modal (Matches Volunteer Application Profile View) */}
       {detailApp && (() => {
         const answers = detailApp.answers || {};
+        const statusMeta =
+          INTERNSHIP_APP_STATUS_META[detailApp.status] || INTERNSHIP_APP_STATUS_META.new;
+        const cleanPhone = (detailApp.phone || '').replace(/[^0-9]/g, '');
+        const waUrl = cleanPhone
+          ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
+              `Assalamu Alaikum ${detailApp.full_name}, this is ${
+                currentAdmin?.full_name || 'the team'
+              } from MAQAM-E-JOUD Foundation regarding your Volunteer Internship application (Ref: ${
+                detailApp.reference_number
+              }).`
+            )}`
+          : '#';
+        const telUrl = detailApp.phone ? `tel:${detailApp.phone}` : '#';
+        const mailUrl = detailApp.email
+          ? `mailto:${detailApp.email}?subject=${encodeURIComponent(
+              `MAQAM-E-JOUD Foundation — Internship Application ${detailApp.reference_number}`
+            )}`
+          : '#';
+
         const knownIds = new Set(DEFAULT_INTERNSHIP_FORM_FIELDS.map((f) => f.id));
         const extraEntries = Object.entries(answers).filter(([k]) => !knownIds.has(k));
 
-        // Group known fields by section in canonical order
-        const sections: { title: string; items: { id: string; label: string; value: any }[] }[] = [];
+        const sections: {
+          title: string;
+          icon: React.ComponentType<any>;
+          items: { id: string; label: string; value: any }[];
+        }[] = [];
+
+        const sectionIcon = (secTitle: string) => {
+          if (secTitle.startsWith('1.')) return User;
+          if (secTitle.startsWith('2.')) return GraduationCap;
+          if (secTitle.startsWith('3.')) return Briefcase;
+          if (secTitle.startsWith('4.')) return Heart;
+          return CheckCircle2;
+        };
+
         DEFAULT_INTERNSHIP_FORM_FIELDS.forEach((f) => {
           if (answers[f.id] === undefined || answers[f.id] === '') return;
           const secTitle = f.section || 'Details';
           let sec = sections.find((s) => s.title === secTitle);
           if (!sec) {
-            sec = { title: secTitle, items: [] };
+            sec = { title: secTitle, icon: sectionIcon(secTitle), items: [] };
             sections.push(sec);
           }
           sec.items.push({ id: f.id, label: f.label, value: answers[f.id] });
         });
 
-        const initials = detailApp.full_name
-          .split(/\s+/)
-          .slice(0, 2)
-          .map((p) => p[0]?.toUpperCase() || '')
-          .join('');
-
         return (
           <div
-            className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto"
+            className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
             onClick={() => setDetailApp(null)}
           >
             <div
-              className="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-gray-100 my-auto max-h-[92vh] overflow-hidden flex flex-col"
+              className="bg-white rounded-2xl max-w-3xl w-full max-h-[95vh] sm:max-h-[92vh] flex flex-col shadow-2xl border border-gray-100 animate-in fade-in zoom-in-95 my-auto"
               onClick={(e) => e.stopPropagation()}
             >
-              {/* Navy Executive Profile Banner */}
-              <div className="bg-brand-navy text-white p-4 sm:p-6 relative">
-                <button
-                  onClick={() => setDetailApp(null)}
-                  className="absolute right-3.5 top-3.5 text-gray-300 hover:text-white p-1.5 rounded-lg hover:bg-white/10 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-
-                <div className="flex items-start gap-3.5 pr-8">
-                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-brand-gold text-brand-navy font-bold text-base sm:text-lg flex items-center justify-center shrink-0 shadow-sm">
-                    {initials || 'A'}
+              {/* Header Bar (Matches Volunteer ApplicationDetailModal) */}
+              <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-gray-100 flex items-center justify-between bg-brand-navy text-white rounded-t-2xl gap-2">
+                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-full bg-brand-gold/20 border border-brand-gold/40 flex items-center justify-center text-brand-gold font-bold text-xs sm:text-sm shrink-0">
+                    {detailApp.full_name.charAt(0).toUpperCase()}
                   </div>
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2 py-0.5 rounded bg-white/10 border border-brand-gold/40 text-brand-gold text-[10px] font-mono font-bold">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                      <h2 className="text-sm sm:text-lg font-bold text-white tracking-tight truncate">
+                        {detailApp.full_name}
+                      </h2>
+                      <span className="text-[10px] sm:text-[11px] font-mono text-brand-lightGold bg-white/10 px-1.5 py-0.5 rounded shrink-0">
                         {detailApp.reference_number}
                       </span>
-                      <span className="text-[11px] text-brand-lightGold flex items-center gap-1">
-                        <Calendar className="w-3 h-3" />
-                        {new Date(detailApp.submitted_at).toLocaleDateString('en-US', {
-                          month: 'short',
-                          day: 'numeric',
-                          year: 'numeric',
-                        })}
-                      </span>
                     </div>
-                    <h3 className="text-lg sm:text-xl font-bold truncate">
-                      {detailApp.full_name}
-                    </h3>
-                    <p className="text-xs text-gray-300">
-                      {detailApp.batch_name} &bull;{' '}
-                      <span className="text-brand-lightGold font-semibold">
-                        {detailApp.preferred_track}
-                      </span>
+                    <p className="text-[11px] text-gray-300 truncate">
+                      {detailApp.batch_name} &bull; {detailApp.preferred_track} &bull; Submitted{' '}
+                      {new Date(detailApp.submitted_at).toLocaleDateString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                      })}
                     </p>
                   </div>
                 </div>
 
-                {/* Quick Contact Strip */}
-                <div className="mt-4 flex flex-wrap gap-2 text-[11px]">
-                  <a
-                    href={`mailto:${detailApp.email}`}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-white transition-colors"
+                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                  <button
+                    onClick={async () => {
+                      const target = detailApp;
+                      await handleDelete(target);
+                      if (!InternshipService.getApplications().some((a) => a.id === target.id)) {
+                        setDetailApp(null);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-3 bg-rose-600/90 hover:bg-rose-600 text-white rounded-lg text-xs font-semibold transition-colors shadow-sm cursor-pointer"
+                    title="Delete Application"
                   >
-                    <Mail className="w-3 h-3 text-brand-gold" />
-                    <span className="truncate max-w-[200px]">{detailApp.email}</span>
-                  </a>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 text-white">
-                    <Phone className="w-3 h-3 text-brand-gold" />
-                    <span>{detailApp.phone}</span>
+                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                    <span className="hidden sm:inline">Delete</span>
+                  </button>
+
+                  {detailApp.status === 'approved' ? (
+                    <button
+                      onClick={() => handleCopyApplicantCredentials(detailApp)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-3 bg-brand-gold text-brand-navy rounded-lg text-xs font-semibold hover:bg-brand-lightGold transition-colors shadow-sm cursor-pointer"
+                      title="Copy Internee Portal Credentials"
+                    >
+                      {copiedAppId === detailApp.id ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 shrink-0" />
+                          <span>Copied!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5 shrink-0" />
+                          <span className="hidden xs:inline sm:inline">Copy Credentials</span>
+                        </>
+                      )}
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => openApproveModal(detailApp)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold transition-colors shadow-sm cursor-pointer"
+                      title="Approve & Issue Credentials"
+                    >
+                      <UserPlus className="w-3.5 h-3.5 shrink-0" />
+                      <span className="hidden xs:inline sm:inline">Approve</span>
+                    </button>
+                  )}
+
+                  <button
+                    onClick={() => setDetailApp(null)}
+                    className="p-1.5 text-gray-400 hover:text-white rounded-lg transition-colors cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Action / Contact Strip */}
+              <div className="bg-brand-warmIvory/30 px-4 sm:px-6 py-2.5 sm:py-3 border-b border-gray-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-xs font-semibold text-brand-navy">Status:</span>
+                  <select
+                    value={detailApp.status}
+                    onChange={(e) =>
+                      handleStatusChange(detailApp, e.target.value as InternshipApplicationStatus)
+                    }
+                    className="text-xs font-semibold bg-white border border-gray-300 text-brand-navy rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-brand-gold focus:outline-none shadow-2xs cursor-pointer"
+                  >
+                    {Object.entries(INTERNSHIP_APP_STATUS_META).map(([k, meta]) => (
+                      <option key={k} value={k}>
+                        {meta.label}
+                      </option>
+                    ))}
+                  </select>
+                  <span
+                    className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold border ${statusMeta.bg} ${statusMeta.text} ${statusMeta.border}`}
+                  >
+                    {statusMeta.label}
                   </span>
-                  {detailApp.city && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 text-white">
-                      <MapPin className="w-3 h-3 text-brand-gold" />
-                      <span>{detailApp.city}</span>
-                    </span>
+                </div>
+
+                {/* Contact Direct Actions */}
+                <div className="flex items-center gap-1.5 self-end sm:self-auto flex-wrap">
+                  {detailApp.phone && (
+                    <a
+                      href={telUrl}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-gray-200 text-brand-navy hover:border-brand-gold text-xs font-medium rounded-lg transition-colors shadow-2xs"
+                    >
+                      <Phone className="w-3.5 h-3.5 text-blue-600" />
+                      <span>Call</span>
+                    </a>
+                  )}
+                  {cleanPhone && (
+                    <a
+                      href={waUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100 text-xs font-medium rounded-lg transition-colors shadow-2xs"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>WhatsApp</span>
+                    </a>
+                  )}
+                  {detailApp.email && (
+                    <a
+                      href={mailUrl}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-gray-200 text-brand-navy hover:border-brand-gold text-xs font-medium rounded-lg transition-colors shadow-2xs"
+                    >
+                      <Mail className="w-3.5 h-3.5 text-purple-600" />
+                      <span>Email</span>
+                    </a>
                   )}
                 </div>
               </div>
 
-              {/* Scrollable Body */}
-              <div className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1 bg-brand-ivoryBg/40">
-                {/* Status & Credentials Action Bar */}
-                <div className="p-3.5 rounded-xl bg-white border border-gray-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-brand-navy shrink-0">
-                      Review Status:
-                    </span>
-                    <select
-                      value={detailApp.status}
-                      onChange={(e) =>
-                        handleStatusChange(detailApp, e.target.value as InternshipApplicationStatus)
-                      }
-                      className="flex-1 sm:flex-none px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-gray-300 bg-white text-brand-navy"
-                    >
-                      {Object.entries(INTERNSHIP_APP_STATUS_META).map(([k, meta]) => (
-                        <option key={k} value={k}>
-                          {meta.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+              {/* Navigation Tabs */}
+              <div className="flex border-b border-gray-100 px-3 sm:px-6 bg-white overflow-x-auto whitespace-nowrap">
+                <button
+                  onClick={() => setDetailTab('profile')}
+                  className={`py-2.5 sm:py-3 px-3 sm:px-4 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                    detailTab === 'profile'
+                      ? 'border-brand-navy text-brand-navy'
+                      : 'border-transparent text-brand-mutedGray hover:text-brand-navy'
+                  }`}
+                >
+                  <User className="w-3.5 h-3.5" />
+                  <span>Profile</span>
+                </button>
+                <button
+                  onClick={() => setDetailTab('notes')}
+                  className={`py-2.5 sm:py-3 px-3 sm:px-4 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                    detailTab === 'notes'
+                      ? 'border-brand-navy text-brand-navy'
+                      : 'border-transparent text-brand-mutedGray hover:text-brand-navy'
+                  }`}
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>Notes</span>
+                </button>
+              </div>
 
-                  {detailApp.status !== 'approved' ? (
-                    <button
-                      onClick={() => openApproveModal(detailApp)}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm cursor-pointer"
-                    >
-                      <UserPlus className="w-3.5 h-3.5" />
-                      <span>Approve &amp; Issue Credentials</span>
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => handleCopyApplicantCredentials(detailApp)}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-brand-navy hover:bg-brand-darkNavy text-white text-xs font-bold rounded-lg shadow-sm cursor-pointer"
-                    >
-                      {copiedAppId === detailApp.id ? (
-                        <>
-                          <Check className="w-3.5 h-3.5 text-emerald-400" />
-                          <span>Credentials Copied!</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5 text-brand-gold" />
-                          <span>Copy Login Credentials</span>
-                        </>
-                      )}
-                    </button>
-                  )}
-                </div>
+              {/* Tab Body */}
+              <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-6">
+                {detailTab === 'profile' ? (
+                  <div className="space-y-6">
+                    {sections.map((sec) => {
+                      const SecIcon = sec.icon;
+                      return (
+                        <div key={sec.title}>
+                          <h4 className="text-xs font-bold uppercase tracking-wider text-brand-navy border-b pb-1.5 border-brand-warmIvory mb-3 flex items-center gap-2">
+                            <SecIcon className="w-3.5 h-3.5 text-brand-gold" />
+                            <span>{sec.title}</span>
+                          </h4>
 
-                {/* Categorized Profile Sections */}
-                {sections.map((sec) => (
-                  <div
-                    key={sec.title}
-                    className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs space-y-3"
-                  >
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-brand-navy pb-2 border-b border-gray-100 flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-brand-gold" />
-                      <span>{sec.title}</span>
-                    </h4>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                            {sec.items.map((item) => {
+                              const isArray = Array.isArray(item.value);
+                              const isLong =
+                                isArray ||
+                                item.id === 'f_motivation' ||
+                                item.id === 'f_contribution_vision' ||
+                                item.id === 'f_experience_details' ||
+                                item.id === 'f_email' ||
+                                String(item.value).length > 48;
+                              const isPortfolio =
+                                item.id === 'f_portfolio' && String(item.value).trim();
+                              const isDecl = item.id === 'f_declarations' && isArray;
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {sec.items.map((item) => {
-                        const isArray = Array.isArray(item.value);
-                        const isLong =
-                          isArray ||
-                          item.id === 'f_motivation' ||
-                          item.id === 'f_contribution_vision' ||
-                          item.id === 'f_experience_details' ||
-                          String(item.value).length > 55;
-                        const isPortfolio = item.id === 'f_portfolio' && String(item.value).trim();
-                        const isDecl = item.id === 'f_declarations' && isArray;
-
-                        return (
-                          <div
-                            key={item.id}
-                            className={`p-3 rounded-lg bg-gray-50/80 border border-gray-100 ${
-                              isLong ? 'sm:col-span-2' : ''
-                            }`}
-                          >
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-brand-mutedGray block mb-1">
-                              {item.label}
-                            </span>
-
-                            {isDecl ? (
-                              <div className="space-y-1">
-                                {(item.value as string[]).map((stmt, i) => (
-                                  <div
-                                    key={i}
-                                    className="flex items-start gap-1.5 text-xs text-emerald-800"
-                                  >
-                                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                                    <span>{stmt}</span>
-                                  </div>
-                                ))}
-                              </div>
-                            ) : isArray ? (
-                              <div className="flex flex-wrap gap-1.5 pt-0.5">
-                                {(item.value as string[]).map((chip, i) => (
-                                  <span
-                                    key={i}
-                                    className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-brand-warmIvory border border-brand-gold/40 text-brand-navy"
-                                  >
-                                    {chip}
+                              return (
+                                <div
+                                  key={item.id}
+                                  className={`bg-gray-50/70 p-3 rounded-lg border border-gray-100 ${
+                                    isLong ? 'sm:col-span-2 md:col-span-3' : ''
+                                  }`}
+                                >
+                                  <span className="text-[11px] text-brand-mutedGray block mb-1">
+                                    {item.label}
                                   </span>
-                                ))}
-                              </div>
-                            ) : isPortfolio ? (
-                              <a
-                                href={
-                                  String(item.value).startsWith('http')
-                                    ? String(item.value)
-                                    : `https://${String(item.value)}`
-                                }
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:underline break-all"
-                              >
-                                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                                <span>{String(item.value)}</span>
-                              </a>
-                            ) : (
-                              <p className="text-xs font-medium text-brand-navy whitespace-pre-wrap break-words leading-relaxed">
-                                {String(item.value || '—')}
-                              </p>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
 
-                {/* Custom / Extra Fields if any */}
-                {extraEntries.length > 0 && (
-                  <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs space-y-2.5">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-brand-navy pb-2 border-b border-gray-100">
-                      Additional Responses
-                    </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {extraEntries.map(([key, val]) => (
-                        <div key={key} className="p-3 rounded-lg bg-gray-50 border border-gray-100">
-                          <span className="text-[10px] font-bold uppercase text-brand-mutedGray block mb-0.5">
-                            {fieldLabelMap[key] || key.replace(/^f_/, '').replace(/_/g, ' ')}
-                          </span>
-                          <p className="text-xs font-medium text-brand-navy break-words">
-                            {Array.isArray(val) ? val.join(', ') : String(val || '—')}
-                          </p>
+                                  {isDecl ? (
+                                    <div className="space-y-1">
+                                      {(item.value as string[]).map((stmt, i) => (
+                                        <div
+                                          key={i}
+                                          className="flex items-start gap-1.5 text-xs text-emerald-800"
+                                        >
+                                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                                          <span>{stmt}</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  ) : isArray ? (
+                                    <div className="flex flex-wrap gap-1.5 mt-0.5">
+                                      {(item.value as string[]).map((chip, i) => (
+                                        <span
+                                          key={i}
+                                          className="px-2 py-0.5 bg-brand-warmIvory/60 border border-brand-gold/30 text-brand-navy text-[11px] rounded-md font-medium"
+                                        >
+                                          {chip}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  ) : isPortfolio ? (
+                                    <a
+                                      href={
+                                        String(item.value).startsWith('http')
+                                          ? String(item.value)
+                                          : `https://${String(item.value)}`
+                                      }
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-blue-700 hover:underline break-all"
+                                    >
+                                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                                      <span>{String(item.value)}</span>
+                                    </a>
+                                  ) : (
+                                    <p className="text-xs sm:text-sm font-semibold text-brand-navy whitespace-pre-line break-words">
+                                      {String(item.value || '—')}
+                                    </p>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
                         </div>
-                      ))}
+                      );
+                    })}
+
+                    {extraEntries.length > 0 && (
+                      <div>
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-brand-navy border-b pb-1.5 border-brand-warmIvory mb-3">
+                          Additional Responses
+                        </h4>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {extraEntries.map(([key, val]) => (
+                            <div
+                              key={key}
+                              className="bg-gray-50/70 p-3 rounded-lg border border-gray-100"
+                            >
+                              <span className="text-[11px] text-brand-mutedGray block mb-0.5">
+                                {fieldLabelMap[key] || key.replace(/^f_/, '').replace(/_/g, ' ')}
+                              </span>
+                              <p className="text-xs sm:text-sm font-semibold text-brand-navy break-words">
+                                {Array.isArray(val) ? val.join(', ') : String(val || '—')}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <label className="text-xs font-bold text-brand-navy block">
+                      Interview / Evaluator Notes
+                    </label>
+                    <textarea
+                      rows={4}
+                      placeholder="Add interview impression, recommended track, or selection remarks..."
+                      value={reviewerNotes}
+                      onChange={(e) => setReviewerNotes(e.target.value)}
+                      className="w-full p-3 text-xs sm:text-sm rounded-xl border border-gray-300 focus:ring-2 focus:ring-brand-gold focus:outline-none"
+                    />
+                    <div className="flex justify-end">
+                      <button
+                        onClick={handleSaveNotes}
+                        className="px-4 py-2 bg-brand-navy hover:bg-brand-darkNavy text-white text-xs font-semibold rounded-lg cursor-pointer"
+                      >
+                        Save Notes
+                      </button>
                     </div>
                   </div>
                 )}
-
-                {/* Internal Evaluator Notes */}
-                <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs space-y-2">
-                  <label className="text-xs font-bold text-brand-navy block">
-                    Interview / Evaluator Notes
-                  </label>
-                  <textarea
-                    rows={2}
-                    placeholder="Add interview impression, recommended track, or selection remarks..."
-                    value={reviewerNotes}
-                    onChange={(e) => setReviewerNotes(e.target.value)}
-                    className="w-full p-2.5 text-xs rounded-xl border border-gray-300 focus:ring-2 focus:ring-brand-gold focus:outline-none"
-                  />
-                  <div className="flex justify-end">
-                    <button
-                      onClick={handleSaveNotes}
-                      className="px-4 py-1.5 bg-brand-navy hover:bg-brand-darkNavy text-white text-xs font-semibold rounded-lg cursor-pointer"
-                    >
-                      Save Notes
-                    </button>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
