@@ -2,6 +2,8 @@ import { FormField, ApplicationStatus, InternshipApplicationStatus, TaskCategory
 
 export const GENERAL_VOLUNTEER_FORM_PATH = '/join';
 export const INTERNSHIP_JOIN_BASE_PATH = '/internship/join';
+export const INTERNSHIP_WHATSAPP_GROUP_URL =
+  'https://chat.whatsapp.com/BtJIG5oOrh8KYu5PwqYRd1?s=cl&p=a&iam=2';
 export const UNASSIGNED_TEAM_LABEL = 'Unassigned';
 
 export const INTERNSHIP_TRACKS = [

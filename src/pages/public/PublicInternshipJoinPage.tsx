@@ -12,10 +12,16 @@ import {
   Clock,
   ArrowRight,
   Users,
+  MessageCircle,
+  ExternalLink,
 } from 'lucide-react';
 import { CloudSyncService } from '../../lib/cloudSync';
 import { InternshipService } from '../../lib/internshipStorage';
-import { DEFAULT_INTERNSHIP_FORM_FIELDS, INTERNSHIP_JOIN_BASE_PATH } from '../../lib/constants';
+import {
+  DEFAULT_INTERNSHIP_FORM_FIELDS,
+  INTERNSHIP_JOIN_BASE_PATH,
+  INTERNSHIP_WHATSAPP_GROUP_URL,
+} from '../../lib/constants';
 import { DynamicFormRenderer } from '../../components/forms/DynamicFormRenderer';
 import { Logo } from '../../components/brand/Logo';
 import { InternshipBatch } from '../../types';
@@ -320,6 +326,26 @@ export const PublicInternshipJoinPage: React.FC = () => {
                 <p className="text-[10px] text-brand-mutedGray">
                   Save this ID for your interview &amp; onboarding status.
                 </p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 max-w-md mx-auto text-center space-y-3 shadow-2xs">
+                <div className="flex items-center justify-center gap-2 text-emerald-900 font-bold text-xs sm:text-sm">
+                  <MessageCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>Join Official Internship WhatsApp Group</span>
+                </div>
+                <p className="text-[11px] text-emerald-800 leading-relaxed">
+                  Join our official WhatsApp community for orientation updates, announcements, and onboarding instructions.
+                </p>
+                <a
+                  href={INTERNSHIP_WHATSAPP_GROUP_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4 shrink-0" />
+                  <span>Join WhatsApp Group</span>
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-90" />
+                </a>
               </div>
 
               <div className="p-4 rounded-xl bg-gray-50 border border-gray-100 max-w-md mx-auto text-xs text-brand-charcoal text-left space-y-1.5">
